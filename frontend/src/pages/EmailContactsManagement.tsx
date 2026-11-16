@@ -14,7 +14,10 @@ interface ContactList {
 
 const PAGE_SIZE = 50;
 
-export function EmailContactsManagement() {
+export type ContactCategory = 'user' | 'qc';
+
+export function EmailContactsManagement({ category = 'user' }: { category?: ContactCategory }) {
+  const title = category === 'qc' ? 'Nhập mail user QC' : 'Nhập mail user';
   const [email, setEmail] = useState('');
   const [contacts, setContacts] = useState<EmailContact[]>([]);
   const [total, setTotal] = useState(0);
@@ -30,7 +33,7 @@ export function EmailContactsManagement() {
     let active = true;
     setLoading(true);
     setLoadError('');
-    get<ContactList>(`/admin/email-contacts?limit=${PAGE_SIZE}&offset=${offset}`)
+    get<ContactList>(`/admin/email-contacts?category=${category}&limit=${PAGE_SIZE}&offset=${offset}`)
       .then(data => {
         if (!active) return;
         setContacts(data.contacts);
@@ -43,7 +46,7 @@ export function EmailContactsManagement() {
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [offset, refresh]);
+  }, [category, offset, refresh]);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -52,7 +55,7 @@ export function EmailContactsManagement() {
     setSuccess('');
     setSaving(true);
     try {
-      const saved = await post<EmailContact>('/admin/email-contacts', { email: email.trim() });
+      const saved = await post<EmailContact>('/admin/email-contacts', { email: email.trim(), category });
       setEmail('');
       setSuccess(`Đã lưu email ${saved.email}.`);
       setOffset(0);
@@ -72,7 +75,8 @@ export function EmailContactsManagement() {
 
   return (
     <section>
-      <h2>Nhập mail user</h2>
+      <h2>{title}</h2>
+      <p role="status"><strong>Tổng số email: {loading || loadError ? '—' : total}</strong></p>
       <form className="auth-form" onSubmit={handleSubmit}>
         <div className="form-field">
           <label htmlFor="contact-email">Email</label>
