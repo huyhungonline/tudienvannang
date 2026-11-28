@@ -28,6 +28,34 @@ def registration_confirmation(full_name: str, class_name: str, first_lesson_date
             'Hẹn gặp bạn trong lớp học!\nTáo Giáo Dục')
 
 
+def qc_registration_confirmation(full_name: str) -> tuple[str, str]:
+    """Confirmation mail for QC検定 3級 with course details and payment info."""
+    return ('Xác nhận đăng kí luyện thi QC検定 3級 – Táo Giáo Dục',
+            f'Chào {full_name},\n\n'
+            'Bạn đã đăng kí thành công khoá luyện thi chứng chỉ QC検定 3級.\n\n'
+            'THÔNG TIN KHOÁ HỌC\n'
+            '- Khai giảng ngày 9/1/2027\n'
+            '- Lịch học thứ 3 - thứ 7\n'
+            '- Giờ học từ 20h-22h\n'
+            '- Điều kiện tham gia: mua bộ giáo trình lý thuyết + bài tập 980k\n'
+            '- Nội dung học:\n'
+            '  1. Công cụ quản lý chất lượng\n'
+            '  2. Kiến thức thống kê cơ bản\n'
+            '  3. Phân tích tương quan\n'
+            '  4. Tiêu chuẩn hoá\n'
+            '  5. Biểu đồ kiểm soát\n'
+            '  6. Chu trình lập kế hoạch\n'
+            '  7. Hoạt động cải tiến\n'
+            '  8. Sàng lọc, sắp xếp, quản lý rủi ro\n\n'
+            'THÔNG TIN THANH TOÁN\n'
+            '- Số tiền: 980.000 đồng\n'
+            '- Ngân hàng: BIDV – Ngân hàng TMCP Đầu tư và Phát triển Việt Nam\n'
+            '- Số tài khoản: 8865150623\n'
+            '- Chủ tài khoản: NGUYỄN HUY HƯNG\n'
+            '- Nội dung chuyển khoản: email bạn đã đăng ký\n\n'
+            'Hẹn gặp bạn trong lớp học!\nTáo Giáo Dục')
+
+
 @router.get('/sessions')
 async def list_public_class_sessions(course: str = Query(...)):
     """Active classes a visitor may register for, with remaining seats."""
@@ -178,9 +206,13 @@ async def register_class(body: RegistrationRequest):
                         raise HTTPException(status_code=409, detail='Lớp đã đầy, vui lòng chọn khung giờ khác')
                 await conn.execute('''INSERT INTO class_registrations
                     (id,course,full_name,email,phone,book_address,schedule) VALUES ($1,$2,$3,$4,$5,$6,$7)''', *values)
+                subject = content = None
                 if body.course == 'it-passport' and session:
                     subject, content = registration_confirmation(
                         body.full_name, session['name'], session['first_lesson_date'])
+                elif body.course == 'qc-kentei-3':
+                    subject, content = qc_registration_confirmation(body.full_name)
+                if subject:
                     job_id = uuid4()
                     await conn.execute('INSERT INTO mail_jobs (id,subject,content) VALUES ($1,$2,$3)', job_id, subject, content)
                     await conn.execute('INSERT INTO mail_job_recipients (job_id,email) VALUES ($1,$2)', job_id, str(body.email))
