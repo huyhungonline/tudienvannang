@@ -66,7 +66,6 @@ export function ClassRegistrationPage() {
               <Link to={`/dang-ki-lop-hoc/${code}`}>{title}</Link>
               {code === 'it-passport' && <a className="btn-submit" href="/downloads/IT_Passport_Hoc_Vien_v12.pdf" download="IT_Passport_Hoc_Vien_v12.pdf">📥 Download bài giảng</a>}
             </div>
-            {code === 'qc-kentei-3' && <QcCourseInfo />}
           </li>
         ))}
         <li><Link to="/certificates/itpp/itpp/mock-exam">Đăng ký thi thử IT Passport miễn phí</Link></li>
