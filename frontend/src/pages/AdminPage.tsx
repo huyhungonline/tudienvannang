@@ -24,7 +24,7 @@ interface Subscriber {
   created_at: string | null;
 }
 
-type AdminView = 'menu' | 'users' | 'mailer' | 'questions' | 'reading' | 'books' | 'class-registrations' | 'class-sessions' | 'workbook-orders' | 'book-customers' | 'email-contacts';
+type AdminView = 'menu' | 'users' | 'mailer' | 'questions' | 'reading' | 'books' | 'class-registrations' | 'class-sessions' | 'workbook-orders' | 'book-customers' | 'email-contacts' | 'email-contacts-qc';
 
 export function AdminPage() {
   const { isAuthenticated } = useAuth();
@@ -50,6 +50,9 @@ export function AdminPage() {
           </button>
           <button className="admin-menu-item" onClick={() => setView('email-contacts')}>
             📧 Nhập mail user
+          </button>
+          <button className="admin-menu-item" onClick={() => setView('email-contacts-qc')}>
+            📧 Nhập mail user QC
           </button>
           <button className="admin-menu-item" onClick={() => setView('class-registrations')}>
             📋 Danh sách đăng kí lớp học
@@ -83,6 +86,7 @@ export function AdminPage() {
       {view === 'users' && <UserManagement />}
       {view === 'mailer' && <MailerSection />}
       {view === 'email-contacts' && <EmailContactsManagement />}
+      {view === 'email-contacts-qc' && <EmailContactsManagement category="qc" />}
       {view === 'class-registrations' && <ClassRegistrationsManagement />}
       {view === 'class-sessions' && <ClassSessionsManagement />}
       {view === 'workbook-orders' && <WorkbookOrdersManagement />}

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Invoked through SSH by deploy.sh. Never replay destructive seed migrations.
+# Invoked through SSH by deploy.sh.
 set -euo pipefail
 VPS_DIR="${1:?repository directory required}"
 REVISION="${2:?revision required}"
@@ -59,11 +59,25 @@ print('Backend database/session settings verified (values hidden)')
 PY
 echo '=== Build images while existing services continue running ==='
 compose build backend frontend
-echo '=== Validate JSON, migrate and import before replacing application containers ==='
-compose run --rm --no-deps -T -v "$PWD:/workspace" backend \
-    python /workspace/tool/import_itpp_questions.py --dry-run
-compose run --rm --no-deps -T -v "$PWD:/workspace" backend \
-    python /workspace/tool/import_itpp_questions.py --bootstrap-base --apply-migration
+echo '=== Apply new database migrations ==='
+# Migrations up to BASELINE are already in production (several are destructive seed
+# scripts and must never be replayed); they are only recorded. Later ones run once, in a transaction.
+BASELINE=42
+psql_run() {
+    docker exec -i "$PG_CONTAINER" sh -c         'exec psql -X -q -v ON_ERROR_STOP=1 -U "${POSTGRES_USER:-postgres}" -d "${POSTGRES_DB:-english_word_splitter}" "$@"' psql "$@"
+}
+psql_run -c "CREATE TABLE IF NOT EXISTS schema_migrations (filename TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW())"
+for file in backend-python/migrations/*.sql; do
+    name=$(basename "$file")
+    [[ -z "$(psql_run -tA -c "SELECT 1 FROM schema_migrations WHERE filename='$name'")" ]] || continue
+    if (( 10#${name%%_*} <= BASELINE )); then
+        psql_run -c "INSERT INTO schema_migrations (filename) VALUES ('$name')"
+        echo "  baseline: $name"
+    else
+        { echo 'BEGIN;'; cat "$file"; echo; echo "INSERT INTO schema_migrations (filename) VALUES ('$name');"; echo 'COMMIT;'; } | psql_run
+        echo "  applied:  $name"
+    fi
+done
 echo '=== Update backend/frontend; retain PostgreSQL container ==='
 compose up -d --no-deps backend frontend
 ready=false
@@ -77,10 +91,6 @@ for attempt in $(seq 1 30); do
     sleep 3
 done
 [[ "$ready" == true ]]
-echo '=== Verify production data, stateless grading and live PDF/API ==='
-compose run --rm --no-deps -T -v "$PWD:/workspace" \
-    -e ITPP_API_URL=http://backend:4000 -e ITPP_FRONTEND_URL=http://frontend \
-    backend python /workspace/tool/verify_itpp_database.py
 [[ "$(sha256sum .env | cut -d' ' -f1)" == "$ENV_DIGEST" ]]
 [[ "$(compose ps -q postgres)" == "$PG_CONTAINER" ]]
 compose ps

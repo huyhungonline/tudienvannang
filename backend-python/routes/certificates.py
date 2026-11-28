@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
@@ -225,7 +225,7 @@ async def start_mock_exam(code: str, _: str = Depends(require_mock_exam_account)
     if config["effectiveCount"] == 0:
         raise HTTPException(status_code=404, detail="No questions available")
 
-    questions = await mock_exam_service.build_paper(cert["id"], config["effectiveCount"])
+    questions = await mock_exam_service.build_paper(cert["id"], config["effectiveCount"], code)
 
     return {
         "certificate": {"code": cert["code"], "nameJa": cert["name_ja"], "nameVi": cert["name_vi"]},
@@ -238,27 +238,23 @@ async def start_mock_exam(code: str, _: str = Depends(require_mock_exam_account)
 async def submit_mock_exam(
     code: str,
     body: MockExamSubmission,
-    background_tasks: BackgroundTasks,
     user_id: str = Depends(require_mock_exam_account),
 ):
-    """Grade a paper and send IT Passport learners a summary without saving attempts."""
+    """Grade a paper and store the attempt in the learner's exam history."""
     cert = await mock_exam_service.get_certificate_by_code(code)
     if not cert:
         raise HTTPException(status_code=404, detail="Certificate not found")
 
     try:
-        result = await mock_exam_service.grade_attempt(
+        return await mock_exam_service.grade_attempt(
             user_id,
             cert["id"],
             [a.model_dump() for a in body.answers],
             body.durationSeconds,
-            persist=code != 'itpp',
+            scoring='itpp' if code == 'itpp' else None,
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    if code == "itpp":
-        background_tasks.add_task(mock_exam_service.send_it_passport_summary, user_id, result)
-    return result
 
 
 @router.get("/{code}/mock-exam/history")
@@ -268,7 +264,15 @@ async def get_mock_exam_history(code: str, user_id: str = Depends(require_mock_e
     if not cert:
         raise HTTPException(status_code=404, detail="Certificate not found")
 
-    if code == 'itpp':
-        return {'attempts':[]}
     attempts = await mock_exam_service.list_user_attempts(user_id, cert["id"])
     return {"attempts": attempts}
+
+
+@router.get("/me/mock-exam-attempts")
+async def get_my_mock_exam_attempts(
+    user_id: str = Depends(get_current_user),
+    limit: int = Query(default=10, ge=1, le=50),
+    offset: int = Query(default=0, ge=0),
+):
+    """All of the signed-in user's mock exam attempts, for My Page."""
+    return await mock_exam_service.list_all_user_attempts(user_id, limit, offset)

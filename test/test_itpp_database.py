@@ -82,8 +82,9 @@ class PostgreSQLIntegrationTests(unittest.IsolatedAsyncioTestCase):
         app.dependency_overrides[certificates.get_current_user]=lambda:'test-user'
         with patch.object(db,'query',side_effect=query), patch.object(db,'query_one',side_effect=query_one), \
              patch.object(db,'execute',new_callable=AsyncMock) as writes, \
-             patch.object(mock,'_send_result_email',new_callable=AsyncMock) as email, \
-             patch.object(mock,'send_it_passport_summary',new_callable=AsyncMock) as summary:
+             patch.object(mock,'save_attempt',new_callable=AsyncMock,return_value=7) as saved, \
+             patch.object(mock,'list_user_attempts',new_callable=AsyncMock,return_value=[]) as listed, \
+             patch.object(mock,'_send_result_email',new_callable=AsyncMock) as email:
             transport=httpx.ASGITransport(app=app)
             async with httpx.AsyncClient(transport=transport,base_url='http://test') as api:
                 exams=(await api.get('/api/certificates/itpp/exams')).json()['exams']
@@ -116,24 +117,25 @@ class PostgreSQLIntegrationTests(unittest.IsolatedAsyncioTestCase):
                 graded=await api.post('/api/certificates/itpp/mock-exam/submit',json={'answers':[{'questionId':qid,'selectedLabel':option_id}],'durationSeconds':5})
                 self.assertEqual(graded.status_code,200)
                 self.assertEqual(graded.json()['correctCount'],1)
-                self.assertIsNone(graded.json()['attemptId'])
+                self.assertEqual(graded.json()['attemptId'],7)
+                saved.assert_awaited_once()
+                self.assertEqual(saved.await_args.args[6]['maxScore'],1000)
                 writes.assert_not_awaited()
                 email.assert_not_awaited()
-                summary.assert_awaited_once_with('test-user', graded.json())
                 for answers in ([{'questionId':qid,'selectedLabel':label}]*2,
                                 [{'questionId':99999999,'selectedLabel':'A'}],
                                 [{'questionId':qid,'selectedLabel':'Z'}]):
                     bad=await api.post('/api/certificates/itpp/mock-exam/submit',json={'answers':answers})
                     self.assertEqual(bad.status_code,400)
-                self.assertEqual(summary.await_count,1)
                 other=await api.post('/api/certificates/other/mock-exam/submit',json={'answers':[{'questionId':qid,'selectedLabel':'A'}]})
                 self.assertEqual(other.status_code,400)
                 history=await api.get('/api/certificates/itpp/mock-exam/history')
                 self.assertEqual(history.json(),{'attempts':[]})
+                listed.assert_awaited()
                 docs_response=await api.get('/api/certificates/documents/2016h28a_ip_qs.pdf')
                 self.assertEqual(docs_response.status_code,200)
                 self.assertEqual(docs_response.headers['content-type'],'application/pdf')
-        print('Integration passed: rollback schema; 1700 imports; repeat import; API; grading without writes and with one summary')
+        print('Integration passed: rollback schema; 1700 imports; repeat import; API; grading saves attempt, no email')
 
     async def test_bootstrap_older_database(self):
         schema='itpp_bootstrap_'+uuid.uuid4().hex

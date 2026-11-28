@@ -23,6 +23,9 @@ async def main():
         migration = (root / 'backend-python/migrations/032_admin_email_contacts.sql').read_text()
         await db.execute(migration)
         await db.execute(migration)
+        migration2 = (root / 'backend-python/migrations/043_email_contacts_category.sql').read_text()
+        await db.execute(migration2)
+        await db.execute(migration2)
         await db.execute('CREATE TABLE users (id UUID PRIMARY KEY, is_admin BOOLEAN NOT NULL)')
         admin_id, user_id = uuid.uuid4(), uuid.uuid4()
         await db.execute('INSERT INTO users VALUES ($1, TRUE), ($2, FALSE)', admin_id, user_id)
@@ -60,6 +63,12 @@ async def main():
             for query in ('?limit=0', '?limit=101', '?offset=-1'):
                 assert (await client.get(endpoint + query, headers=headers)).status_code == 422
             assert await connection.fetchval(f'SELECT COUNT(*) FROM {schema}.admin_email_contacts') == 2
+            qc = await client.post(endpoint, headers=headers, json={'email': 'test@example.com', 'category': 'qc'})
+            assert qc.status_code == 201, qc.text
+            assert (await client.post(endpoint, headers=headers, json={'email': 'test@example.com', 'category': 'qc'})).status_code == 409
+            assert (await client.post(endpoint, headers=headers, json={'email': 'x@example.com', 'category': 'bad'})).status_code == 422
+            assert (await client.get(endpoint + '?category=qc', headers=headers)).json()['total'] == 1
+            assert (await client.get(endpoint, headers=headers)).json()['total'] == 2
         print('PASS: admin-only access, persisted normalized emails, validation, concurrent duplicate protection, list pagination and idempotent migration.')
     finally:
         await db.close_pool()

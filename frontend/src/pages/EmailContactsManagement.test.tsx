@@ -25,7 +25,7 @@ describe('EmailContactsManagement', () => {
     await userEvent.type(screen.getByLabelText('Email'), 'user@example.com');
     await userEvent.click(screen.getByRole('button', { name: 'Lưu email' }));
     await screen.findByRole('listitem');
-    expect(post).toHaveBeenCalledWith('/admin/email-contacts', { email: 'user@example.com' });
+    expect(post).toHaveBeenCalledWith('/admin/email-contacts', { email: 'user@example.com', category: 'user' });
     expect(screen.getByRole('listitem').textContent).toBe('user@example.com');
     expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('');
   });
@@ -45,6 +45,6 @@ describe('EmailContactsManagement', () => {
     render(<EmailContactsManagement />);
     await screen.findByRole('listitem');
     await userEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
-    await waitFor(() => expect(get).toHaveBeenLastCalledWith('/admin/email-contacts?limit=50&offset=50'));
+    await waitFor(() => expect(get).toHaveBeenLastCalledWith('/admin/email-contacts?category=user&limit=50&offset=50'));
   });
 });
