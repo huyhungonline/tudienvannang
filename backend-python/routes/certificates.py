@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
@@ -25,6 +25,12 @@ async def require_vip_or_admin(user_id: str = Depends(get_current_user)) -> str:
     if not row or not (row.get("is_admin") or row.get("is_vip")):
         raise HTTPException(status_code=403, detail="VIP or admin account required")
     return user_id
+
+async def require_mock_exam_account(code: str, user_id: str = Depends(get_current_user)) -> str:
+    if code == "itpp":
+        return user_id
+    return await require_vip_or_admin(user_id)
+
 
 # Fixed top-level menu shown under header "Professional Fields"
 CATEGORIES = [
@@ -191,7 +197,7 @@ class MockExamSubmission(BaseModel):
 
 
 @router.get("/{code}/mock-exam/info")
-async def get_mock_exam_info(code: str, _: str = Depends(require_vip_or_admin)):
+async def get_mock_exam_info(code: str, _: str = Depends(require_mock_exam_account)):
     """Real-exam format for the start screen: paper size and time limit."""
     cert = await mock_exam_service.get_certificate_by_code(code)
     if not cert:
@@ -205,7 +211,7 @@ async def get_mock_exam_info(code: str, _: str = Depends(require_vip_or_admin)):
 
 
 @router.get("/{code}/mock-exam/start")
-async def start_mock_exam(code: str, _: str = Depends(require_vip_or_admin)):
+async def start_mock_exam(code: str, _: str = Depends(require_mock_exam_account)):
     """Build a randomised paper sized to the real exam format.
 
     Deliberately excludes all answer fields so the correct answers cannot be
@@ -232,15 +238,16 @@ async def start_mock_exam(code: str, _: str = Depends(require_vip_or_admin)):
 async def submit_mock_exam(
     code: str,
     body: MockExamSubmission,
-    user_id: str = Depends(require_vip_or_admin),
+    background_tasks: BackgroundTasks,
+    user_id: str = Depends(require_mock_exam_account),
 ):
-    """Grade a paper. IT Passport does not persist attempts or send emails."""
+    """Grade a paper and send IT Passport learners a summary without saving attempts."""
     cert = await mock_exam_service.get_certificate_by_code(code)
     if not cert:
         raise HTTPException(status_code=404, detail="Certificate not found")
 
     try:
-        return await mock_exam_service.grade_attempt(
+        result = await mock_exam_service.grade_attempt(
             user_id,
             cert["id"],
             [a.model_dump() for a in body.answers],
@@ -249,10 +256,13 @@ async def submit_mock_exam(
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    if code == "itpp":
+        background_tasks.add_task(mock_exam_service.send_it_passport_summary, user_id, result)
+    return result
 
 
 @router.get("/{code}/mock-exam/history")
-async def get_mock_exam_history(code: str, user_id: str = Depends(require_vip_or_admin)):
+async def get_mock_exam_history(code: str, user_id: str = Depends(require_mock_exam_account)):
     """Recent attempts for the signed-in user on this certificate."""
     cert = await mock_exam_service.get_certificate_by_code(code)
     if not cert:

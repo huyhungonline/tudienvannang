@@ -22,9 +22,9 @@ def registration_confirmation(full_name: str, class_name: str, first_lesson_date
             f'Lớp đã chọn: {class_name}.\n'
             f'{lesson_line}'
             'Hình thức học: Online qua Google Meet. Link tham gia sẽ được gửi đến email bạn đã đăng ký trước khi lớp bắt đầu.\n\n'
-            'Nếu muốn đăng kí in sách bài tập và luyện đề (bản dịch tiếng Việt), bạn truy cập:\n'
+            'Để tham gia lớp học, bạn bắt buộc đăng kí in sách bài tập và luyện đề (bản dịch tiếng Việt) tại:\n'
             'https://taogiaoduc.com/dang-ki-in-sach-bai-tap\n'
-            'Đăng kí in tài liệu không bắt buộc. Thông tin thanh toán được hiển thị trên trang đăng kí.\n\n'
+            'Đăng kí in tài liệu là bắt buộc. Thông tin thanh toán được hiển thị trên trang đăng kí.\n\n'
             'Hẹn gặp bạn trong lớp học!\nTáo Giáo Dục')
 
 
@@ -213,7 +213,7 @@ class ClassSessionCreate(BaseModel):
     # Typed as `date` so asyncpg receives a real date object; it will not
     # coerce a plain string even with an explicit ::date cast in the SQL.
     first_lesson_date: date | None = None
-    capacity: int = Field(default=110, ge=1, le=10000)
+    capacity: int = Field(default=150, ge=1, le=10000)
     is_active: StrictBool = True
     sort_order: int = Field(default=0)
 

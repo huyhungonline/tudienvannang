@@ -1,5 +1,5 @@
 import { useState, useRef, type FormEvent } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import ReCAPTCHA from 'react-google-recaptcha';
 import { useAuth } from '../context/AuthContext';
 import { post, ApiError } from '../api/client';
@@ -33,6 +33,8 @@ function validatePassword(password: string): string | null {
 
 export function RegisterPage() {
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const returnTo = state?.returnTo === '/certificates/itpp/itpp/mock-exam' ? state.returnTo : '/';
   const { login } = useAuth();
   const recaptchaRef = useRef<ReCAPTCHA>(null);
 
@@ -76,7 +78,7 @@ export function RegisterPage() {
         captchaToken,
       });
       login(result.token, result.user);
-      navigate('/');
+      navigate(returnTo, { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 403) {
@@ -157,7 +159,7 @@ export function RegisterPage() {
         </button>
 
         <p className="auth-link">
-          Already have an account? <Link to="/login">Login</Link>
+          Already have an account? <Link to="/login" state={state}>Login</Link>
         </p>
       </form>
     </div>

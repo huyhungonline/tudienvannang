@@ -79,9 +79,11 @@ class PostgreSQLIntegrationTests(unittest.IsolatedAsyncioTestCase):
         app=FastAPI()
         app.include_router(certificates.router)
         app.dependency_overrides[certificates.require_vip_or_admin]=lambda:'test-user'
+        app.dependency_overrides[certificates.get_current_user]=lambda:'test-user'
         with patch.object(db,'query',side_effect=query), patch.object(db,'query_one',side_effect=query_one), \
              patch.object(db,'execute',new_callable=AsyncMock) as writes, \
-             patch.object(mock,'_send_result_email',new_callable=AsyncMock) as email:
+             patch.object(mock,'_send_result_email',new_callable=AsyncMock) as email, \
+             patch.object(mock,'send_it_passport_summary',new_callable=AsyncMock) as summary:
             transport=httpx.ASGITransport(app=app)
             async with httpx.AsyncClient(transport=transport,base_url='http://test') as api:
                 exams=(await api.get('/api/certificates/itpp/exams')).json()['exams']
@@ -117,11 +119,13 @@ class PostgreSQLIntegrationTests(unittest.IsolatedAsyncioTestCase):
                 self.assertIsNone(graded.json()['attemptId'])
                 writes.assert_not_awaited()
                 email.assert_not_awaited()
+                summary.assert_awaited_once_with('test-user', graded.json())
                 for answers in ([{'questionId':qid,'selectedLabel':label}]*2,
                                 [{'questionId':99999999,'selectedLabel':'A'}],
                                 [{'questionId':qid,'selectedLabel':'Z'}]):
                     bad=await api.post('/api/certificates/itpp/mock-exam/submit',json={'answers':answers})
                     self.assertEqual(bad.status_code,400)
+                self.assertEqual(summary.await_count,1)
                 other=await api.post('/api/certificates/other/mock-exam/submit',json={'answers':[{'questionId':qid,'selectedLabel':'A'}]})
                 self.assertEqual(other.status_code,400)
                 history=await api.get('/api/certificates/itpp/mock-exam/history')
@@ -129,7 +133,7 @@ class PostgreSQLIntegrationTests(unittest.IsolatedAsyncioTestCase):
                 docs_response=await api.get('/api/certificates/documents/2016h28a_ip_qs.pdf')
                 self.assertEqual(docs_response.status_code,200)
                 self.assertEqual(docs_response.headers['content-type'],'application/pdf')
-        print('Integration passed: rollback schema; 1700 imports; repeat import; API; grading without writes/email')
+        print('Integration passed: rollback schema; 1700 imports; repeat import; API; grading without writes and with one summary')
 
     async def test_bootstrap_older_database(self):
         schema='itpp_bootstrap_'+uuid.uuid4().hex

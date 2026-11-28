@@ -32,7 +32,7 @@ export function ClassSessionsManagement() {
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [firstLesson, setFirstLesson] = useState('');
-  const [capacity, setCapacity] = useState(110);
+  const [capacity, setCapacity] = useState(150);
   const [sortOrder, setSortOrder] = useState(0);
 
   const load = useCallback(async () => {
@@ -51,7 +51,7 @@ export function ClassSessionsManagement() {
   useEffect(() => { load(); }, [load]);
 
   const resetForm = () => {
-    setCode(''); setName(''); setFirstLesson(''); setCapacity(110); setSortOrder(0);
+    setCode(''); setName(''); setFirstLesson(''); setCapacity(150); setSortOrder(0);
   };
 
   const create = async (e: FormEvent) => {

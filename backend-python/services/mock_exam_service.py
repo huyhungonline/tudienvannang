@@ -330,6 +330,39 @@ async def grade_attempt(
     }
 
 
+async def send_it_passport_summary(user_id: str, result: dict) -> None:
+    """Mail a practice score summary after the response has been sent."""
+    try:
+        user = await db.query_one("SELECT email FROM users WHERE id = $1", uuid.UUID(user_id))
+        if not user or not user.get("email"):
+            return
+
+        total = result["totalQuestions"]
+        correct = result["correctCount"]
+        unanswered = sum(not row["selectedLabel"] for row in result["results"])
+        duration = result["durationSeconds"]
+        elapsed = "Không ghi nhận" if duration is None else f"{duration // 60} phút {duration % 60:02d} giây"
+        body = "\n".join([
+            "Chào bạn,",
+            "",
+            "Đây là kết quả bài thi thử IT Passport bạn vừa nộp:",
+            f"Số câu đúng: {correct}/{total}",
+            f"Số câu sai: {total - correct - unanswered}",
+            f"Số câu chưa trả lời: {unanswered}",
+            f"Tỷ lệ trả lời đúng: {result['scorePercent']}%",
+            f"Thời gian làm bài: {elapsed}",
+            "",
+            "Đây là kết quả luyện tập, không phải điểm thi chính thức.",
+            "",
+            "Táo Giáo Dục",
+        ])
+        await asyncio.to_thread(
+            email_service.send_email, user["email"], "[IT Passport] Kết quả bài thi thử", body
+        )
+    except Exception as e:
+        print(f"IT Passport summary email failed for user {user_id}: {e}")
+
+
 async def _send_result_email(
     user_id: str,
     certificate_id: int,

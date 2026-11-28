@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, type FormEvent } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import ReCAPTCHA from 'react-google-recaptcha';
 import { useAuth } from '../context/AuthContext';
 import { post, ApiError } from '../api/client';
@@ -14,6 +14,8 @@ const SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY || '';
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const returnTo = state?.returnTo === '/certificates/itpp/itpp/mock-exam' ? state.returnTo : '/';
   const { login } = useAuth();
   const recaptchaRef = useRef<ReCAPTCHA>(null);
 
@@ -59,7 +61,7 @@ export function LoginPage() {
         captchaToken,
       });
       login(result.token, result.user);
-      navigate('/');
+      navigate(returnTo, { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 403) {
@@ -127,7 +129,7 @@ export function LoginPage() {
         </button>
 
         <p className="auth-link">
-          Don't have an account? <Link to="/register">Register</Link>
+          Don't have an account? <Link to="/register" state={state}>Register</Link>
         </p>
         <p className="auth-link">
           <Link to="/forgot-password">Forgot Password?</Link>

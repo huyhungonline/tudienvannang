@@ -10,6 +10,7 @@ import { ApiError, get, post } from '../api/client';
  */
 export const CLASS_NAMES: Record<string, string> = {
   'it-passport': 'Đăng kí luyện thi IT Passport miễn phí',
+
   'qc-kentei-3': 'Đăng kí luyện thi chứng chỉ QC検定 3級',
 };
 
@@ -45,6 +46,7 @@ export function ClassRegistrationPage() {
             </div>
           </li>
         ))}
+        <li><Link to="/certificates/itpp/itpp/mock-exam">Đăng ký thi thử IT Passport miễn phí</Link></li>
         {/* Standalone entry point: lets someone order the workbook without
             first signing up for a class. */}
         <li>
@@ -145,14 +147,14 @@ function ClassRegistrationForm({ course }: { course: string }) {
           {error && <p className="form-error" role="alert">{error}</p>}
           {course === 'it-passport' && <div className="workbook-option">
             <button type="submit" name="action" value="workbook" className="btn-submit" disabled={loading}>Đăng kí in sách bài tập</button>
-            <p>Không bắt buộc.</p>
+            <p>Bắt buộc đăng kí in sách bài tập để tham gia lớp học.</p>
           </div>}
           <button type="submit" className="btn-submit" disabled={loading}>{loading ? 'Đang đăng kí...' : 'Đăng kí lớp học'}</button>
         </form>
       ))}
       {course === 'it-passport' && saved && <div className="workbook-option">
         <Link className="btn-submit" to="/dang-ki-in-sach-bai-tap">Đăng kí in sách bài tập</Link>
-        <p>Không bắt buộc.</p>
+        <p>Bắt buộc đăng kí in sách bài tập để tham gia lớp học.</p>
       </div>}
     </div>
   );
