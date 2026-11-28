@@ -121,6 +121,20 @@ body {
   text-decoration: none;
 }
 
+.class-info {
+  margin-top: 8px;
+  font-size: 0.95em;
+}
+
+.class-info p {
+  margin: 2px 0;
+}
+
+.class-info ol {
+  margin: 4px 0 0;
+  padding-left: 24px;
+}
+
 .class-registration-form {
   display: grid;
   gap: 12px;

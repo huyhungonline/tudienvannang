@@ -44,6 +44,25 @@ export function ClassRegistrationPage() {
               <Link to={`/dang-ki-lop-hoc/${code}`}>{title}</Link>
               {code === 'it-passport' && <a className="btn-submit" href="/downloads/IT_Passport_Hoc_Vien_v12.pdf" download="IT_Passport_Hoc_Vien_v12.pdf">📥 Download bài giảng</a>}
             </div>
+            {code === 'qc-kentei-3' && (
+              <div className="class-info">
+                <p>Khai giảng ngày 9/1/2027</p>
+                <p>Lịch học thứ 3 - thứ 7</p>
+                <p>Giờ học từ 20h-22h</p>
+                <p>Điều kiện tham gia: mua bộ giáo trình lý thuyết + bài tập 980k</p>
+                <p>Nội dung học:</p>
+                <ol>
+                  <li>Công cụ quản lý chất lượng</li>
+                  <li>Kiến thức thống kê cơ bản</li>
+                  <li>Phân tích tương quan</li>
+                  <li>Tiêu chuẩn hoá</li>
+                  <li>Biểu đồ kiểm soát</li>
+                  <li>Chu trình lập kế hoạch</li>
+                  <li>Hoạt động cải tiến</li>
+                  <li>Sàng lọc, sắp xếp, quản lý rủi ro</li>
+                </ol>
+              </div>
+            )}
           </li>
         ))}
         <li><Link to="/certificates/itpp/itpp/mock-exam">Đăng ký thi thử IT Passport miễn phí</Link></li>
