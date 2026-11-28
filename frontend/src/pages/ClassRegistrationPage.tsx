@@ -171,6 +171,17 @@ function ClassRegistrationForm({ course }: { course: string }) {
           <button type="submit" className="btn-submit" disabled={loading}>{loading ? 'Đang đăng kí...' : 'Đăng kí lớp học'}</button>
         </form>
       ))}
+      {course === 'qc-kentei-3' && saved && (
+        <section className="workbook-payment">
+          <h3>Thông tin thanh toán</h3>
+          <p>Vui lòng chuyển khoản vào tài khoản sau:</p>
+          <p>Số tiền: <strong>980.000 đồng</strong></p>
+          <p>Ngân hàng: <strong>BIDV – Ngân hàng TMCP Đầu tư và Phát triển Việt Nam</strong></p>
+          <p>Số tài khoản: <strong>8865150623</strong></p>
+          <p>Chủ tài khoản: <strong>NGUYỄN HUY HƯNG</strong></p>
+          <p>Nội dung chuyển khoản: nhập email bạn đã đăng ký</p>
+        </section>
+      )}
       {course === 'it-passport' && saved && <div className="workbook-option">
         <Link className="btn-submit" to="/dang-ki-in-sach-bai-tap">Đăng kí in sách bài tập</Link>
         <p>Bắt buộc đăng kí in sách bài tập để tham gia lớp học.</p>
