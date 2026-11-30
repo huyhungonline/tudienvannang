@@ -8,6 +8,7 @@ import { WorkbookOrdersManagement } from './WorkbookOrdersManagement';
 import { ClassSessionsManagement, COURSE_LABELS } from './ClassSessionsManagement';
 import { BookCustomersManagement } from './BookCustomersManagement';
 import { EmailContactsManagement } from './EmailContactsManagement';
+import { MarketOverview } from './MarketOverview';
 
 interface AdminUser {
   id: string;
@@ -24,7 +25,7 @@ interface Subscriber {
   created_at: string | null;
 }
 
-type AdminView = 'menu' | 'users' | 'mailer' | 'questions' | 'reading' | 'books' | 'class-registrations' | 'class-sessions' | 'workbook-orders' | 'book-customers' | 'email-contacts' | 'email-contacts-qc';
+type AdminView = 'menu' | 'users' | 'mailer' | 'questions' | 'reading' | 'books' | 'class-registrations' | 'class-sessions' | 'workbook-orders' | 'book-customers' | 'email-contacts' | 'email-contacts-qc' | 'market';
 
 export function AdminPage() {
   const { isAuthenticated } = useAuth();
@@ -75,6 +76,9 @@ export function AdminPage() {
           <button className="admin-menu-item" onClick={() => setView('books')}>
             📚 Quản lý Sách
           </button>
+          <button className="admin-menu-item" onClick={() => setView('market')}>
+            📈 Tổng quát thị trường
+          </button>
         </div>
       </div>
     );
@@ -94,6 +98,7 @@ export function AdminPage() {
       {view === 'questions' && <QuestionsManagement />}
       {view === 'reading' && <ReadingPostsManagement />}
       {view === 'books' && <BooksManagement />}
+      {view === 'market' && <MarketOverview />}
     </div>
   );
 }
