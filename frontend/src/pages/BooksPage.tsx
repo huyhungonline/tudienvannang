@@ -80,7 +80,7 @@ export function BooksPage() {
 
   return (
     <div className="books-page">
-      <h2>Professional Books</h2>
+      <h2>Các loại sách luyện thi chứng chỉ</h2>
 
       <div className="mock-exam-cta">
         <span className="mock-exam-cta-badge">Thi thử miễn phí</span>

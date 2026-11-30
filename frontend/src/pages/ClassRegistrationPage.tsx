@@ -9,7 +9,7 @@ import { ApiError, get, post } from '../api/client';
  * is still accepted by the API so existing registrations remain readable.
  */
 export const CLASS_NAMES: Record<string, string> = {
-  'it-passport': 'Đăng kí luyện thi IT Passport miễn phí',
+  'it-passport': 'Đăng kí luyện thi IT Passport',
 
   'qc-kentei-3': 'Đăng kí luyện thi chứng chỉ QC検定 3級',
 };
@@ -69,13 +69,6 @@ export function ClassRegistrationPage() {
           </li>
         ))}
         <li><Link to="/certificates/itpp/itpp/mock-exam">Đăng ký thi thử IT Passport miễn phí</Link></li>
-        {/* Standalone entry point: lets someone order the workbook without
-            first signing up for a class. */}
-        <li>
-          <div className="class-registration-actions">
-            <Link to="/dang-ki-in-sach-bai-tap">Đăng kí in sách bài tập IT Passport</Link>
-          </div>
-        </li>
       </ol>
     </div>
   );
