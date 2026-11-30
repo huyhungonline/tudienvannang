@@ -25,7 +25,7 @@ interface Subscriber {
   created_at: string | null;
 }
 
-type AdminView = 'menu' | 'users' | 'mailer' | 'questions' | 'reading' | 'books' | 'class-registrations' | 'class-sessions' | 'workbook-orders' | 'book-customers' | 'email-contacts' | 'email-contacts-qc' | 'market';
+type AdminView = 'menu' | 'users' | 'mailer' | 'questions' | 'reading' | 'books' | 'class-registrations' | 'class-registrations-qc' | 'class-sessions' | 'workbook-orders' | 'book-customers' | 'email-contacts' | 'email-contacts-qc' | 'market';
 
 export function AdminPage() {
   const { isAuthenticated } = useAuth();
@@ -57,6 +57,9 @@ export function AdminPage() {
           </button>
           <button className="admin-menu-item" onClick={() => setView('class-registrations')}>
             📋 Danh sách đăng kí lớp học
+          </button>
+          <button className="admin-menu-item" onClick={() => setView('class-registrations-qc')}>
+            📋 Danh sách lớp QC検定
           </button>
           <button className="admin-menu-item" onClick={() => setView('class-sessions')}>
             🏫 Quản lý lớp học
@@ -92,6 +95,7 @@ export function AdminPage() {
       {view === 'email-contacts' && <EmailContactsManagement />}
       {view === 'email-contacts-qc' && <EmailContactsManagement category="qc" />}
       {view === 'class-registrations' && <ClassRegistrationsManagement />}
+      {view === 'class-registrations-qc' && <ClassRegistrationsManagement course="qc-kentei-3" />}
       {view === 'class-sessions' && <ClassSessionsManagement />}
       {view === 'workbook-orders' && <WorkbookOrdersManagement />}
       {view === 'book-customers' && <BookCustomersManagement />}
@@ -509,9 +513,27 @@ interface ClassRegistration {
   phone: string;
   book_address: string;
   created_at: string;
+  paid_at: string | null;
 }
 
-export function ClassRegistrationsManagement() {
+export function ClassRegistrationsManagement({ course }: { course?: string } = {}) {
+  const [payingId, setPayingId] = useState<string | null>(null);
+
+  async function togglePaid(item: ClassRegistration) {
+    if (payingId) return;
+    setPayingId(item.id);
+    setDeleteError('');
+    try {
+      const updated = await put<{ id: string; paid_at: string | null }>(
+        `/classes/registrations/${item.id}/payment`, { paid: !item.paid_at });
+      setRegistrations(current => current.map(row => row.id === updated.id ? { ...row, paid_at: updated.paid_at } : row));
+    } catch {
+      setDeleteError('Không thể cập nhật thanh toán. Vui lòng thử lại.');
+    } finally {
+      setPayingId(null);
+    }
+  }
+
   const [registrations, setRegistrations] = useState<ClassRegistration[]>([]);
   const [counts, setCounts] = useState<{ course: string; schedule: string | null; count: number }[]>([]);
   const [page, setPage] = useState(0);
@@ -541,15 +563,15 @@ export function ClassRegistrationsManagement() {
     let disposed = false;
     setLoading(true);
     setError('');
-    get<{ registrations: ClassRegistration[]; total: number; counts: typeof counts }>(`/classes/registrations?limit=50&offset=${page * 50}`)
+    get<{ registrations: ClassRegistration[]; total: number; counts: typeof counts }>(`/classes/registrations?limit=50&offset=${page * 50}${course ? `&course=${encodeURIComponent(course)}` : ''}`)
       .then(data => { if (!disposed) { setRegistrations(data.registrations); setTotal(data.total); setCounts(data.counts); } })
       .catch(() => { if (!disposed) setError('Không thể tải danh sách đăng kí.'); })
       .finally(() => { if (!disposed) setLoading(false); });
     return () => { disposed = true; };
-  }, [page, reload]);
+  }, [page, reload, course]);
   return <div>
     <div className="admin-header">
-      <h2>Đăng kí lớp học ({total})</h2>
+      <h2>{course ? `Danh sách lớp ${COURSE_LABELS[course] || course}` : 'Đăng kí lớp học'} ({total})</h2>
       <button type="button" disabled={loading || deletingId !== null} onClick={() => { setPage(0); setReload(value => value + 1); }}>
         {loading ? 'Đang tải...' : 'Tải lại'}
       </button>
@@ -572,14 +594,29 @@ export function ClassRegistrationsManagement() {
     {error && <p className="form-error">{error}</p>}
     {loading ? <p><Spinner /> Đang tải...</p> : registrations.length === 0 ? <p>Chưa có đăng kí nào.</p> : <>
       <div className="class-registrations-scroll"><table className="admin-table class-registrations-table">
-        <thead><tr><th className="registration-actions">Thao tác</th><th>Lớp học</th><th>Lịch học</th><th>Họ tên</th><th>Email</th><th>Số điện thoại</th><th>Ngày đăng kí</th></tr></thead>
+        <thead><tr><th className="registration-actions">Thao tác</th>
+          {course ? <><th>Họ tên</th><th>Email</th><th>Số điện thoại</th><th>Địa chỉ</th><th>Thanh toán</th></>
+            : <><th>Lớp học</th><th>Lịch học</th><th>Họ tên</th><th>Email</th><th>Số điện thoại</th></>}
+          <th>Ngày đăng kí</th></tr></thead>
         <tbody>{registrations.map(item => <tr key={item.id}>
           <td className="registration-actions"><button className="btn-delete" type="button" disabled={deletingId !== null} onClick={() => deleteRegistration(item)}>
             {deletingId === item.id ? 'Đang xóa...' : 'Xóa'}
           </button></td>
-          <td>{COURSE_LABELS[item.course] || item.course}</td>
-          <td>{item.schedule ? CLASS_SCHEDULES[item.schedule] || item.schedule : '—'}</td>
-          <td>{item.full_name}</td><td>{item.email}</td><td>{item.phone}</td>
+          {course ? <>
+            <td>{item.full_name}</td><td>{item.email}</td><td>{item.phone}</td>
+            <td style={{ whiteSpace: 'pre-wrap' }}>{item.book_address || '—'}</td>
+            <td>
+              <div style={{ color: item.paid_at ? '#15803d' : undefined }}>{item.paid_at ? 'Đã thanh toán' : 'Chưa thanh toán'}</div>
+              {item.paid_at && <small>{new Date(item.paid_at).toLocaleString('vi-VN', { timeZone: 'Asia/Tokyo' })}</small>}
+              <button type="button" disabled={payingId !== null} onClick={() => togglePaid(item)}>
+                {payingId === item.id ? 'Đang lưu...' : item.paid_at ? 'Bỏ đánh dấu' : 'Đánh dấu đã thanh toán'}
+              </button>
+            </td>
+          </> : <>
+            <td>{COURSE_LABELS[item.course] || item.course}</td>
+            <td>{item.schedule ? CLASS_SCHEDULES[item.schedule] || item.schedule : '—'}</td>
+            <td>{item.full_name}</td><td>{item.email}</td><td>{item.phone}</td>
+          </>}
           <td>{new Date(item.created_at).toLocaleString()}</td>
         </tr>)}</tbody>
       </table></div>

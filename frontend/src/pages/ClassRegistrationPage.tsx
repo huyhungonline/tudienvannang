@@ -84,6 +84,7 @@ function ClassRegistrationForm({ course }: { course: string }) {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [address, setAddress] = useState('');
   const [schedule, setSchedule] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -108,7 +109,7 @@ function ClassRegistrationForm({ course }: { course: string }) {
     if (loading) return;
     const goToWorkbook = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'workbook';
     setError('');
-    const payload = { course, full_name: fullName.trim(), email: email.trim(), phone: phone.trim(), schedule: course === 'it-passport' ? schedule : null };
+    const payload = { course, full_name: fullName.trim(), email: email.trim(), phone: phone.trim(), book_address: course === 'qc-kentei-3' ? address.trim() : '', schedule: course === 'it-passport' ? schedule : null };
     if (course === 'it-passport' && !sessions.some((s) => s.code === schedule)) { setError('Vui lòng chọn lớp học.'); return; }
     if (!payload.full_name) { setError('Vui lòng nhập đầy đủ thông tin.'); return; }
     const digits = payload.phone.replace(/\D/g, '').length;
@@ -160,6 +161,10 @@ function ClassRegistrationForm({ course }: { course: string }) {
           <input id="class-email" name="email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} />
           <label htmlFor="class-phone">Số điện thoại</label>
           <input id="class-phone" name="phone" type="tel" autoComplete="tel" required maxLength={30} value={phone} onChange={e => setPhone(e.target.value)} />
+          {course === 'qc-kentei-3' && <>
+            <label htmlFor="class-address">Địa chỉ nhận giáo trình</label>
+            <textarea id="class-address" name="address" autoComplete="street-address" required maxLength={1000} rows={3} value={address} onChange={e => setAddress(e.target.value)} />
+          </>}
           {error && <p className="form-error" role="alert">{error}</p>}
           {course === 'it-passport' && <div className="workbook-option">
             <button type="submit" name="action" value="workbook" className="btn-submit" disabled={loading}>Đăng kí in sách bài tập</button>

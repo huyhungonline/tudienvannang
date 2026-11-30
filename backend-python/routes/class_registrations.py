@@ -220,12 +220,30 @@ async def register_class(body: RegistrationRequest):
 
 
 @router.get('/registrations')
-async def list_registrations(limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0), _: str = Depends(require_admin)):
-    rows = await db.query('''SELECT id,course,full_name,email,phone,book_address,schedule,created_at
-        FROM class_registrations ORDER BY created_at DESC,id LIMIT $1 OFFSET $2''', limit, offset)
+async def list_registrations(limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0),
+                             course: str | None = Query(None, max_length=50), _: str = Depends(require_admin)):
+    # `course` is optional: omitted means every course.
+    rows = await db.query('''SELECT id,course,full_name,email,phone,book_address,schedule,created_at,paid_at
+        FROM class_registrations WHERE ($3::text IS NULL OR course = $3)
+        ORDER BY created_at DESC,id LIMIT $1 OFFSET $2''', limit, offset, course)
     counts = await db.query('''SELECT course, schedule, COUNT(*) AS count
-        FROM class_registrations GROUP BY course, schedule ORDER BY course, schedule''')
+        FROM class_registrations WHERE ($1::text IS NULL OR course = $1)
+        GROUP BY course, schedule ORDER BY course, schedule''', course)
     return {'registrations': rows, 'total': sum(item['count'] for item in counts), 'counts': counts}
+
+
+class RegistrationPaymentRequest(BaseModel):
+    paid: StrictBool
+
+
+@router.put('/registrations/{registration_id}/payment')
+async def update_registration_payment(registration_id: UUID, body: RegistrationPaymentRequest, _: str = Depends(require_admin)):
+    row = await db.query_one('''UPDATE class_registrations
+        SET paid_at = CASE WHEN $2 THEN COALESCE(paid_at, NOW()) ELSE NULL END
+        WHERE id = $1 RETURNING id, paid_at''', registration_id, body.paid)
+    if not row:
+        raise HTTPException(status_code=404, detail='Class registration not found')
+    return row
 
 
 @router.delete('/registrations/{registration_id}')
