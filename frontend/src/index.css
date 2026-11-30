@@ -3539,3 +3539,4 @@ body {
 }
 
 .market-table-wrap { overflow-x: auto; }
+.market-table-wrap .admin-table { min-width: 1000px; white-space: nowrap; }

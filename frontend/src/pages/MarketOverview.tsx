@@ -2,6 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { get } from '../api/client';
 import { Spinner } from '../components/Spinner';
 
+type Trend = 'up' | 'down' | 'sideways';
+
+type Divergence = 'bullish' | 'bearish';
+
 interface Quote {
   price: number;
   previous: number | null;
@@ -9,6 +13,8 @@ interface Quote {
   changePercent: number | null;
   changeBps: number | null;
   ma: Record<string, number | null>;
+  trend: { short: Trend | null; medium: Trend | null };
+  divergence: { rsi: Divergence | null; macd: Divergence | null };
   asOf: number | null;
 }
 
@@ -32,6 +38,8 @@ interface Overview {
 }
 
 const REFRESH_MS = 60_000;
+const MARKET_NOTE =
+  'Dữ liệu tham khảo từ Yahoo Finance, có thể trễ vài phút (lợi suất trái phiếu cập nhật theo phiên giao dịch). MA là trung bình giá đóng cửa N phiên gần nhất; xanh = giá đang trên MA, đỏ = giá đang dưới MA. Xu hướng ngắn hạn: Tăng khi giá > MA20 và MA5 > MA20, Giảm khi cả hai đều thấp hơn; xu hướng trung hạn: Tăng khi giá > MA50 và MA50 > MA200, Giảm khi cả hai đều thấp hơn; còn lại là Đi ngang. Phân kì (RSI14, MACD 12-26, 40 phiên gần nhất): Âm = giá tạo đỉnh cao hơn nhưng chỉ báo tạo đỉnh thấp hơn; Dương = giá tạo đáy thấp hơn nhưng chỉ báo tạo đáy cao hơn; — = không có. Chỉ mang tính tham khảo.';
 const MA_PERIODS = ['5', '10', '20', '50', '200'];
 
 function formatChange(item: MarketItem): string {
@@ -41,6 +49,34 @@ function formatChange(item: MarketItem): string {
   if (item.isYield && q.changeBps != null) return `${sign}${q.changeBps} bps`;
   const pct = q.changePercent != null ? ` (${sign}${q.changePercent.toFixed(2)}%)` : '';
   return `${sign}${q.change.toFixed(2)}${pct}`;
+}
+
+const TREND_LABEL: Record<Trend, string> = { up: '▲ Tăng', down: '▼ Giảm', sideways: '▬ Đi ngang' };
+const TREND_CLASS: Record<Trend, string> = { up: 'market-up', down: 'market-down', sideways: '' };
+
+function trendCell(trend: Trend | null | undefined) {
+  return trend
+    ? <td className={TREND_CLASS[trend]}>{TREND_LABEL[trend]}</td>
+    : <td>—</td>;
+}
+
+const DIVERGENCE_LABEL: Record<Divergence, string> = { bearish: 'Âm', bullish: 'Dương' };
+
+function divergenceCell(quote: Quote | null) {
+  const d = quote?.divergence;
+  const signals = d
+    ? (['rsi', 'macd'] as const).flatMap((key) => (d[key] ? [{ key, kind: d[key] as Divergence }] : []))
+    : [];
+  if (signals.length === 0) return <td>—</td>;
+  return (
+    <td>
+      {signals.map(({ key, kind }) => (
+        <div key={key}>
+          {DIVERGENCE_LABEL[kind]} ({key.toUpperCase()})
+        </div>
+      ))}
+    </td>
+  );
 }
 
 function changeClass(q: Quote | null): string {
@@ -95,6 +131,7 @@ export function MarketOverview() {
               <tr>
                 <th>Chỉ tiêu</th><th>Giá hiện tại</th><th>Thay đổi so với phiên trước</th>
                 {MA_PERIODS.map((n) => <th key={n}>MA{n}</th>)}
+                <th>Xu hướng ngắn hạn</th><th>Xu hướng trung hạn</th><th>Phân kì (ngày)</th>
               </tr>
             </thead>
             <tbody>
@@ -116,6 +153,9 @@ export function MarketOverview() {
                       </td>
                     );
                   })}
+                  {trendCell(item.quote?.trend?.short)}
+                  {trendCell(item.quote?.trend?.medium)}
+                  {divergenceCell(item.quote)}
                 </tr>
               ))}
             </tbody>
@@ -123,9 +163,7 @@ export function MarketOverview() {
           </div>
         </section>
       ))}
-      <p className="market-note">
-        Dữ liệu tham khảo từ Yahoo Finance, có thể trễ vài phút (lợi suất trái phiếu cập nhật theo phiên giao dịch). MA là trung bình giá đóng cửa N phiên gần nhất; xanh = giá đang trên MA, đỏ = giá đang dưới MA.
-      </p>
+      <p className="market-note">{MARKET_NOTE}</p>
     </div>
   );
 }
