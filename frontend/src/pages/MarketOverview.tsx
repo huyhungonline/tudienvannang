@@ -40,7 +40,9 @@ interface Overview {
 const REFRESH_MS = 60_000;
 const MARKET_NOTE =
   'Dữ liệu tham khảo từ Yahoo Finance, có thể trễ vài phút (lợi suất trái phiếu cập nhật theo phiên giao dịch). MA là trung bình giá đóng cửa N phiên gần nhất; xanh = giá đang trên MA, đỏ = giá đang dưới MA. Xu hướng ngắn hạn: Tăng khi giá > MA20 và MA5 > MA20, Giảm khi cả hai đều thấp hơn; xu hướng trung hạn: Tăng khi giá > MA50 và MA50 > MA200, Giảm khi cả hai đều thấp hơn; còn lại là Đi ngang. Phân kì (RSI14, MACD 12-26, 40 phiên gần nhất): Âm = giá tạo đỉnh cao hơn nhưng chỉ báo tạo đỉnh thấp hơn; Dương = giá tạo đáy thấp hơn nhưng chỉ báo tạo đáy cao hơn; — = không có. Chỉ mang tính tham khảo.';
-const MA_PERIODS = ['5', '10', '20', '50', '200'];
+// MA50/MA200 are still computed by the backend for the medium-term trend, but
+// are not shown as columns.
+const MA_PERIODS = ['5', '10', '20'];
 
 function formatChange(item: MarketItem): string {
   const q = item.quote;
