@@ -1,5 +1,5 @@
 import uuid
-from fastapi import APIRouter, HTTPException, Depends, BackgroundTasks
+from fastapi import APIRouter, HTTPException, Depends, BackgroundTasks, Query
 from pydantic import BaseModel
 from typing import Optional
 
@@ -7,6 +7,7 @@ import db
 from middleware.auth import get_current_user
 from services.auth_service import validate_email, validate_password
 from services.email_service import send_pro_upgrade_email
+from services import market_overview_service
 
 router = APIRouter(prefix="/api/admin")
 
@@ -189,3 +190,12 @@ async def update_question(question_id: int, body: UpdateQuestionRequest, _: str 
     if body.is_active is not None:
         await db.execute("UPDATE classroom_questions SET is_active = $1 WHERE id = $2", body.is_active, question_id)
     return {"message": "Question updated"}
+
+
+@router.get("/market-overview")
+async def market_overview(refresh: bool = Query(default=False), _: str = Depends(require_admin)):
+    """Gold, silver, DXY, oil and US Treasury yields for the admin dashboard.
+
+    `refresh=true` skips the 60s cache (the "latest data" button).
+    """
+    return await market_overview_service.get_overview(force=refresh)
