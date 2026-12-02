@@ -3540,3 +3540,15 @@ body {
 
 .market-table-wrap { overflow-x: auto; }
 .market-table-wrap .admin-table { min-width: 1000px; white-space: nowrap; }
+
+.mock-exam-datetime {
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-align: center;
+  padding: 0.75rem 1rem;
+  margin: 0.25rem 0 1rem;
+  border: 2px solid #e53935;
+  border-radius: 8px;
+  background: #fff5f5;
+  box-shadow: 0 4px 12px rgba(229, 57, 53, 0.25);
+}

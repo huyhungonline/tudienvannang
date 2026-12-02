@@ -51,7 +51,7 @@ export function MockExamRegistrationPage() {
       ) : (
         <form className="class-registration-form" onSubmit={submit}>
           <label>Ngày giờ thi</label>
-          <p>{loadingSchedule ? 'Đang tải...' : examAt ? examAt.replace('T', ' ') : 'Chưa có lịch thi thử'}</p>
+          <p className="mock-exam-datetime">{loadingSchedule ? 'Đang tải...' : examAt ? examAt.replace('T', ' ') : 'Chưa có lịch thi thử'}</p>
           <label htmlFor="mock-full-name">Họ tên</label>
           <input id="mock-full-name" name="name" autoComplete="name" required maxLength={150} value={fullName} onChange={e => setFullName(e.target.value)} />
           <label htmlFor="mock-email">Mail nhận link thi thử</label>
