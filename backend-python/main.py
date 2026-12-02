@@ -12,7 +12,7 @@ from services import mock_exam_service
 from routes import words, audio, auth, history, reading_posts, admin, nhk_news, classroom, books, certificates
 from services.nhk_mailer_service import send_daily_news
 from services.mail_queue_service import run_mail_queue
-from routes import class_registrations
+from routes import class_registrations, mock_exam_registrations
 from routes import email_contacts
 from routes import book_customers
 from routes import mcp
@@ -90,6 +90,7 @@ app.include_router(classroom.router)
 app.include_router(books.router)
 app.include_router(certificates.router)
 app.include_router(class_registrations.router)
+app.include_router(mock_exam_registrations.router)
 app.include_router(email_contacts.router)
 app.include_router(book_customers.router)
 app.include_router(mcp.router)

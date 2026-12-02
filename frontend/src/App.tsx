@@ -25,6 +25,7 @@ import { CertificateMockExamPage } from './pages/CertificateMockExamPage';
 import { RequireItPassportAccount } from './components/RequireItPassportAccount';
 import { RequireVipOrAdmin } from './components/RequireVipOrAdmin';
 import { ClassRegistrationPage, ClassRegistrationFormPage } from './pages/ClassRegistrationPage';
+import { MockExamRegistrationPage } from './pages/MockExamRegistrationPage';
 import { WorkbookPaymentPage } from './pages/WorkbookPaymentPage';
 
 function App() {
@@ -39,6 +40,7 @@ function App() {
             <Route path="/dang-ki-lop-hoc" element={<ClassRegistrationPage />} />
             <Route path="/dang-ki-in-sach-bai-tap" element={<WorkbookPaymentPage />} />
             <Route path="/dang-ki-lop-hoc/:course" element={<ClassRegistrationFormPage />} />
+            <Route path="/dang-ki-thi-thu-qc" element={<MockExamRegistrationPage />} />
             <Route path="/books" element={<BooksPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />

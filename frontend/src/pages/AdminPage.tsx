@@ -9,6 +9,7 @@ import { ClassSessionsManagement, COURSE_LABELS } from './ClassSessionsManagemen
 import { BookCustomersManagement } from './BookCustomersManagement';
 import { EmailContactsManagement } from './EmailContactsManagement';
 import { MarketOverview } from './MarketOverview';
+import { MockExamSchedulesManagement } from './MockExamSchedulesManagement';
 
 interface AdminUser {
   id: string;
@@ -25,7 +26,7 @@ interface Subscriber {
   created_at: string | null;
 }
 
-type AdminView = 'menu' | 'users' | 'mailer' | 'questions' | 'reading' | 'books' | 'class-registrations' | 'class-registrations-qc' | 'class-sessions' | 'workbook-orders' | 'book-customers' | 'email-contacts' | 'email-contacts-qc' | 'market';
+type AdminView = 'menu' | 'users' | 'mailer' | 'questions' | 'reading' | 'books' | 'class-registrations' | 'class-registrations-qc' | 'class-sessions' | 'workbook-orders' | 'book-customers' | 'email-contacts' | 'email-contacts-qc' | 'market' | 'mock-exam-schedules';
 
 export function AdminPage() {
   const { isAuthenticated } = useAuth();
@@ -82,6 +83,9 @@ export function AdminPage() {
           <button className="admin-menu-item" onClick={() => setView('market')}>
             📈 Tổng quát thị trường
           </button>
+          <button className="admin-menu-item" onClick={() => setView('mock-exam-schedules')}>
+            🗓️ Cài đặt thời gian thi thử
+          </button>
         </div>
       </div>
     );
@@ -103,6 +107,7 @@ export function AdminPage() {
       {view === 'reading' && <ReadingPostsManagement />}
       {view === 'books' && <BooksManagement />}
       {view === 'market' && <MarketOverview />}
+      {view === 'mock-exam-schedules' && <MockExamSchedulesManagement />}
     </div>
   );
 }
