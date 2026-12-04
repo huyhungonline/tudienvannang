@@ -263,6 +263,68 @@ def select_ids_by_field_quota(index: list[tuple[int, str | None]], limit: int) -
     return chosen
 
 
+# QC検定 3級: the paper is split 50/50 between 手法 (methods) and 実践 (practice).
+# JSA does not publish a per-chapter breakdown; these weights are our own,
+# giving more questions to the chapters that are tested most often.
+# Quota is for a 90-question paper (45 + 45) and is scaled for other sizes.
+QC3_CHAPTER_QUOTA = {
+    "データの取り方とまとめ方": 7,
+    "QC七つ道具": 11,
+    "新QC七つ道具": 7,
+    "統計的方法の基礎（正規分布・二項分布）": 9,
+    "管理図・工程能力指数・相関分析": 11,
+    "QC的ものの見方・考え方": 7,
+    "品質の概念": 9,
+    "管理の方法とQCストーリー": 11,
+    "品質保証（新製品開発とプロセス保証）": 9,
+    "品質経営の要素": 9,
+}
+
+
+def select_ids_by_chapter_quota(
+    index: list[tuple[int, str | None]], limit: int, quota: dict[str, int]
+) -> list[int]:
+    """Random question ids following a per-chapter quota.
+
+    A chapter short of its quota is topped up from the leftover pool so the
+    paper still reaches `limit` questions. Result keeps the chapter order.
+    """
+    by_chapter: dict[str, list[int]] = {c: [] for c in quota}
+    for qid, group in index:
+        if group in by_chapter:
+            by_chapter[group].append(qid)
+    for ids in by_chapter.values():
+        random.shuffle(ids)
+
+    total_quota = sum(quota.values())
+    chosen: list[int] = []
+    for chapter, weight in quota.items():
+        want = round(weight * limit / total_quota)
+        chosen.extend(by_chapter[chapter][:want])
+    chosen = chosen[:limit]
+    chosen_set = set(chosen)
+    spare = [qid for qid, _ in index if qid not in chosen_set]
+    random.shuffle(spare)
+    chosen.extend(spare[: max(0, limit - len(chosen))])
+
+    chapter_of = {qid: g for qid, g in index}
+    order = list(quota)
+    chosen.sort(key=lambda qid: order.index(chapter_of[qid]) if chapter_of.get(qid) in order else len(order))
+    return chosen
+
+
+async def _pick_by_chapter_quota(certificate_id: int, limit: int, quota: dict[str, int]) -> list[dict]:
+    ids = select_ids_by_chapter_quota(await _pool_index_for(certificate_id), limit, quota)
+    rows = await db.query(
+        f"SELECT {content.CONTENT_COLUMNS} "
+        f"FROM certificate_exam_questions q {content.PASSAGE_JOIN} "
+        f"WHERE q.certificate_id = $1 AND q.id = ANY($2)",
+        certificate_id, ids,
+    )
+    by_id = {r["id"]: r for r in rows}
+    return [by_id[i] for i in ids if i in by_id]
+
+
 async def _pick_by_field_quota(certificate_id: int, limit: int) -> list[dict]:
     ids = select_ids_by_field_quota(await _pool_index_for(certificate_id), limit)
     rows = await db.query(
@@ -284,6 +346,8 @@ async def build_paper(certificate_id: int, limit: int, code: str | None = None) 
     """
     if code == "itpp":
         rows = await _pick_by_field_quota(certificate_id, limit)
+    elif code == "qc3":
+        rows = await _pick_by_chapter_quota(certificate_id, limit, QC3_CHAPTER_QUOTA)
     else:
         rows = await db.query(
             f"SELECT {content.CONTENT_COLUMNS} "

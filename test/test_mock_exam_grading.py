@@ -21,6 +21,8 @@ from services.mock_exam_service import (  # noqa: E402
     itpp_scoring,
     select_ids_by_field_quota,
     ITPP_FIELD_OF,
+    QC3_CHAPTER_QUOTA,
+    select_ids_by_chapter_quota,
 )
 
 failures = []
@@ -156,6 +158,20 @@ check("papers ordered strategy->management->technology",
       seq == ["strategy"] * 35 + ["management"] * 20 + ["technology"] * 45, True)
 small = select_ids_by_field_quota(index[:10], 100)
 check("small pool returns what exists", len(small), 10)
+
+# --- QC3 chapter quota ---------------------------------------------------
+qc_index = []
+next_id = 1
+for chapter, size in zip(QC3_CHAPTER_QUOTA, (27, 30, 30, 29, 30, 30, 29, 26, 24, 22)):
+    qc_index += [(next_id + k, chapter) for k in range(size)]
+    next_id += size
+qc_chapter = dict(qc_index)
+qc_paper = select_ids_by_chapter_quota(qc_index, 90, QC3_CHAPTER_QUOTA)
+qc_counts = [sum(1 for i in qc_paper if qc_chapter[i] == c) for c in QC3_CHAPTER_QUOTA]
+check("QC3 paper has 90 distinct questions", (len(qc_paper), len(set(qc_paper))), (90, 90))
+check("QC3 paper follows chapter quota", qc_counts, list(QC3_CHAPTER_QUOTA.values()))
+check("QC3 methods and practice are 45/45", (sum(qc_counts[:5]), sum(qc_counts[5:])), (45, 45))
+check("QC3 small pool returns what exists", len(select_ids_by_chapter_quota(qc_index[:10], 90, QC3_CHAPTER_QUOTA)), 10)
 
 print()
 if failures:
