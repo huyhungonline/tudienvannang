@@ -68,7 +68,7 @@ export function ClassRegistrationPage() {
             </div>
           </li>
         ))}
-        <li><Link to="/certificates/itpp/itpp/mock-exam">Đăng ký thi thử IT Passport miễn phí</Link></li>
+        <li><Link to="/dang-ki-thi-thu-it-passport">Đăng ký thi thử IT Passport miễn phí</Link></li>
         <li><Link to="/dang-ki-thi-thu-qc">Đăng kí thi thử QC検定 3級 (Quản lý chất lượng)</Link></li>
       </ol>
     </div>

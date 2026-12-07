@@ -41,6 +41,7 @@ function App() {
             <Route path="/dang-ki-in-sach-bai-tap" element={<WorkbookPaymentPage />} />
             <Route path="/dang-ki-lop-hoc/:course" element={<ClassRegistrationFormPage />} />
             <Route path="/dang-ki-thi-thu-qc" element={<MockExamRegistrationPage />} />
+            <Route path="/dang-ki-thi-thu-it-passport" element={<MockExamRegistrationPage cert="it-passport" title="IT Passport" />} />
             <Route path="/books" element={<BooksPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
