@@ -56,8 +56,8 @@ export function CertificateDetailPage() {
 
       <div className="certificate-choice">
         <Link to={`/certificates/${category}/${code}/vocabulary`} className="certificate-choice-card">
-          <h3>📚 Từ vựng chuyên ngành</h3>
-          <p>Specialized vocabulary</p>
+          <h3>📚 Tổng hợp kiến thức</h3>
+          <p>Knowledge summary</p>
         </Link>
         <Link to={`/certificates/${category}/${code}/exam`} className="certificate-choice-card">
           <h3>📝 Giải đề các năm</h3>

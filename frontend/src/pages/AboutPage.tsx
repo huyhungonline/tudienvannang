@@ -44,7 +44,7 @@ export function AboutPage() {
             <li>Vào mục "Thi chứng chỉ tại Nhật" trên thanh menu</li>
             <li>Chọn lĩnh vực (cơ khí, điện, xây dựng, thực phẩm, IT và viễn thông...)</li>
             <li>Chọn chứng chỉ muốn luyện</li>
-            <li>Chọn "Từ vựng chuyên ngành" để học từ theo chủ đề, hoặc "Giải đề các năm" để luyện đề thi</li>
+            <li>Chọn "Tổng hợp kiến thức" để học theo chủ đề, hoặc "Giải đề các năm" để luyện đề thi</li>
             <li>Ở phần đề thi, đọc câu hỏi tiếng Nhật rồi bấm "Show answer" để xem đáp án, bản dịch và giải thích</li>
           </ol>
           <p className="about-note">Lưu ý: tính năng này dành riêng cho tài khoản Pro hoặc Admin.</p>

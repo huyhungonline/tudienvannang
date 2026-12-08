@@ -59,7 +59,7 @@ export function CertificateVocabularyPage() {
   return (
     <div className="reading-posts-page certificate-page certificate-vocab-page">
       <Link to={`/certificates/${category}/${code}`} className="btn-back">← Quay lại</Link>
-      <h2>Từ vựng chuyên ngành</h2>
+      <h2>Tổng hợp kiến thức</h2>
 
       <div className="vocab-category-tabs">
         {categories.map((c) => (
