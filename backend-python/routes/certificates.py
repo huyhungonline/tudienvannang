@@ -162,6 +162,16 @@ async def get_exam_document(filename: str):
     return FileResponse(path,media_type='application/pdf',filename=filename,content_disposition_type='inline')
 
 
+@router.get('/{code}/theory-pdf')
+async def get_theory_pdf(code: str, _: str = Depends(require_vip_or_admin)):
+    """Student theory book, shown inline for VIP/admin accounts only."""
+    path = Path(__file__).resolve().parents[1] / 'private_docs' / f'{code}_theory.pdf'
+    if code != 'qc3' or not path.is_file():
+        raise HTTPException(status_code=404, detail='Document not found')
+    return FileResponse(path, media_type='application/pdf', content_disposition_type='inline',
+                        headers={'Cache-Control': 'private, no-store'})
+
+
 @router.get('/{code}/topics')
 async def get_exam_topics(code: str, _: str = Depends(require_vip_or_admin)):
     cert=await mock_exam_service.get_certificate_by_code(code)
