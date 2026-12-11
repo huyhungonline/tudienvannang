@@ -261,7 +261,7 @@ async def submit_mock_exam(
             cert["id"],
             [a.model_dump() for a in body.answers],
             body.durationSeconds,
-            scoring='itpp' if code == 'itpp' else None,
+            scoring='itpp' if code == 'itpp' else 'qc3' if code == 'qc3' else None,
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))

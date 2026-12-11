@@ -110,3 +110,14 @@ body:has(.cbt-session) .header { display: none; }
 .cbt-intro .mock-note { border: 0; background: transparent; padding: 12px 0; color: #71818a; font-size: 13px; line-height: 1.9; }
 @media (max-width: 900px) { .cbt-layout { grid-template-columns: minmax(0, 1fr) 230px; gap: 16px; padding: 20px; } .cbt-paper { padding: 24px; } .cbt-sidebar { padding: 18px 12px; } .cbt-header { padding: 16px 20px; gap: 16px; } .cbt-clock { padding: 0 16px; } }
 @media (max-width: 700px) { .cbt-header { position: sticky; top: 0; z-index: 10; min-height: 74px; padding: 12px 16px; gap: 12px; } .cbt-logo, .cbt-clock > span, .cbt-end span { display: none; } .cbt-brand strong { font-size: 13px; } .cbt-eyebrow { font-size: 8px; } .cbt-clock { border: 0; padding: 0; } .cbt-clock strong { font-size: 19px; } .cbt-end { padding: 8px 12px; font-size: 12px !important; } .cbt-layout { display: block; padding: 18px 12px 60px; } .cbt-paper { padding: 20px 18px; } .cbt-paper-heading { gap: 8px; margin-bottom: 20px; } .cbt-paper-heading h1 { font-size: 20px; } .cbt-flag { font-size: 10px !important; } .cbt-option { padding: 14px; gap: 8px; } .cbt-option.is-selected { padding: 13px; } .cbt-option-label { flex-basis: 24px; } .cbt-sidebar { display: none; } .cbt-sidebar.is-open { display: block; position: fixed; z-index: 30; top: 74px; right: 12px; left: 12px; margin: 8px 0; max-height: calc(100dvh - 150px); overflow: auto; padding: 20px; box-shadow: 0 12px 50px #183b4240; } .cbt-grid-close { display: block; border: 0; background: none; font-size: 24px !important; padding: 0 6px; } .cbt-grid-mobile { display: block; position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 35; white-space: nowrap; background: #183b42; color: #fff; padding: 12px 24px; border: 0; border-radius: 30px; box-shadow: 0 4px 18px #183b4240; font-size: 12px !important; } .cbt-question-grid { grid-template-columns: repeat(8, 1fr); max-height: 310px; } .cbt-dialog { padding: 24px; } .cbt-dialog h2 { font-size: 22px; } .cbt-dialog-actions { flex-direction: column-reverse; } .cbt-dialog-actions button { width: 100%; } .cbt-pdf iframe { height: 460px; } }
+
+.cbt-part-badge {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.6rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  vertical-align: middle;
+}

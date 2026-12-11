@@ -11,6 +11,7 @@ export interface CbtQuestion extends ExamPdfReferences {
   options?: { id: string; label: string; ja: string }[];
   isTrueFalse: boolean;
   choices: string[];
+  part?: { id: string; nameJa: string } | null;
 }
 
 interface Props {
@@ -88,7 +89,7 @@ export function CbtSession({ title, questions, selections, remaining, submitting
         <div className="cbt-question-toolbar"><span>Câu <strong>{active + 1}</strong><span className="cbt-muted"> / {questions.length}</span></span><div className="cbt-text-controls"><span>Cỡ chữ</span><button aria-label="Giảm cỡ chữ" disabled={fontSize <= 17} onClick={() => setFontSize(size => size - 1)}>A−</button><button aria-label="Tăng cỡ chữ" disabled={fontSize >= 24} onClick={() => setFontSize(size => size + 1)}>A+</button></div></div>
         {error && <div className="cbt-error" role="alert">{error}</div>}
         <article className="cbt-paper" style={{ '--cbt-font-size': `${fontSize}px` } as React.CSSProperties}>
-          <div className="cbt-paper-heading"><h1 ref={heading} tabIndex={-1}>問 {active + 1}</h1><button className={`cbt-flag ${flags.has(q.id) ? 'is-flagged' : ''}`} aria-pressed={flags.has(q.id)} onClick={toggleFlag}><span aria-hidden="true">⚑</span> {flags.has(q.id) ? 'Đã đánh dấu xem lại' : 'Đánh dấu xem lại'}</button></div>
+          <div className="cbt-paper-heading"><h1 ref={heading} tabIndex={-1}>問 {active + 1}</h1>{q.part && <span className="cbt-part-badge">{q.part.nameJa}</span>}<button className={`cbt-flag ${flags.has(q.id) ? 'is-flagged' : ''}`} aria-pressed={flags.has(q.id)} onClick={toggleFlag}><span aria-hidden="true">⚑</span> {flags.has(q.id) ? 'Đã đánh dấu xem lại' : 'Đánh dấu xem lại'}</button></div>
           {q.passage?.text?.ja && <section className="cbt-passage"><button onClick={() => setShowPassage(value => !value)} aria-expanded={showPassage}>Bài đọc dùng chung <span>{showPassage ? '−' : '+'}</span></button>{showPassage && <p lang="ja">{q.passage.text.ja}</p>}</section>}
           <p className="cbt-stem" lang="ja">{q.question?.ja || q.questionJa}</p>
           {pdfs.length > 0 && <div className="cbt-source"><button className="cbt-source-toggle" onClick={() => setShowPdf(value => !value)} aria-expanded={showPdf}><span aria-hidden="true">▧</span> {showPdf ? 'Ẩn đề gốc' : 'Xem hình / bảng trong đề gốc'} <span aria-hidden="true">{showPdf ? '−' : '+'}</span></button>{showPdf && selectedPdf && <div className="cbt-pdf"><div className="cbt-pdf-toolbar"><label>Trang <select aria-label="Trang PDF" value={Math.min(pdfIndex, pdfs.length - 1)} onChange={event => setPdfIndex(Number(event.target.value))}>{pdfs.map((pdf, index) => <option key={`${pdf.url}-${pdf.page}-${index}`} value={index}>{pdf.page}</option>)}</select></label><a href={`${selectedPdf.url}#page=${selectedPdf.page}`} target="_blank" rel="noreferrer">Mở riêng ↗</a></div><iframe title={`Đề gốc trang ${selectedPdf.page}`} src={`${selectedPdf.url}#page=${selectedPdf.page}&view=FitH&toolbar=0`} /></div>}</div>}

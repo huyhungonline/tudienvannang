@@ -281,6 +281,68 @@ QC3_CHAPTER_QUOTA = {
 }
 
 
+# QC検定 3級 scoring: chapters 1-5 are 手法 (methods), 6-10 are 実践 (practice),
+# 45 questions each on a 90-question paper. Pass = total >= 70% and each part >= 50%.
+QC3_PART_OF = {
+    "データの取り方とまとめ方": "method",
+    "QC七つ道具": "method",
+    "新QC七つ道具": "method",
+    "統計的方法の基礎（正規分布・二項分布）": "method",
+    "管理図・工程能力指数・相関分析": "method",
+    "QC的ものの見方・考え方": "practice",
+    "品質の概念": "practice",
+    "管理の方法とQCストーリー": "practice",
+    "品質保証（新製品開発とプロセス保証）": "practice",
+    "品質経営の要素": "practice",
+}
+QC3_PART_NAMES = {"method": "手法", "practice": "実践"}
+QC3_PASS_TOTAL = 70
+QC3_PASS_PART = 50
+
+
+def qc3_part(knowledge_group: str | None) -> dict | None:
+    """{"id", "nameJa"} for the 手法 / 実践 part a chapter belongs to, else None."""
+    part = QC3_PART_OF.get(knowledge_group or "")
+    return {"id": part, "nameJa": QC3_PART_NAMES[part]} if part else None
+
+
+def qc3_scoring(results: list[dict]) -> dict:
+    """Pass/fail per the QC検定 3級 rule using the 手法 / 実践 split."""
+    parts = {p: [0, 0] for p in QC3_PART_NAMES}  # [correct, total]
+    for r in results:
+        part = QC3_PART_OF.get(r.get("knowledgeGroup") or "")
+        if part:
+            parts[part][1] += 1
+            parts[part][0] += 1 if r["isCorrect"] else 0
+
+    total = sum(t for _, t in parts.values())
+    correct = sum(c for c, _ in parts.values())
+    total_percent = round(correct * 100 / total, 1) if total else 0.0
+
+    part_scores = []
+    failing = []
+    for part, (c, t) in parts.items():
+        percent = round(c * 100 / t, 1) if t else 0.0
+        passed = percent >= QC3_PASS_PART
+        part_scores.append({
+            "part": part, "nameJa": QC3_PART_NAMES[part],
+            "correct": c, "total": t, "percent": percent, "passed": passed,
+        })
+        if t and not passed:
+            failing.append(part)
+
+    total_passed = total_percent >= QC3_PASS_TOTAL
+    return {
+        "totalPercent": total_percent,
+        "passTotal": QC3_PASS_TOTAL,
+        "passPart": QC3_PASS_PART,
+        "partScores": part_scores,
+        "totalPassed": total_passed,
+        "failingParts": failing,
+        "passed": total_passed and not failing,
+    }
+
+
 def select_ids_by_chapter_quota(
     index: list[tuple[int, str | None]], limit: int, quota: dict[str, int]
 ) -> list[int]:
@@ -365,6 +427,7 @@ async def build_paper(certificate_id: int, limit: int, code: str | None = None) 
                 "questionNo": r["question_no"],
                 **content.public_question(r),
                 "isTrueFalse": is_true_false(r["answer_label"], r["answer_correct"]),
+                **({"part": qc3_part(r.get("knowledge_group"))} if code == "qc3" else {}),
                 "choices": ([o['label'] for o in content.decoded(r.get('options_json'), [])]
                             or extract_choice_labels(r["question_ja"], r["answer_label"])),
             }
@@ -518,7 +581,13 @@ async def grade_attempt(
     if total == 0:
         raise ValueError("No valid questions in submission")
 
-    extra = {"itppScore": itpp_scoring(results)} if scoring == "itpp" else {}
+    extra = {}
+    if scoring == "itpp":
+        extra["itppScore"] = itpp_scoring(results)
+    elif scoring == "qc3":
+        extra["qc3Score"] = qc3_scoring(results)
+        for r in results:
+            r["part"] = qc3_part(r.get("knowledgeGroup"))
 
     if not persist:
         return {
@@ -530,7 +599,7 @@ async def grade_attempt(
     score_percent = round(correct_count * 100 / total, 1)
     attempt_id = await save_attempt(
         user_id, certificate_id, total, correct_count, duration_seconds, results,
-        extra.get("itppScore"),
+        extra.get("itppScore") or extra.get("qc3Score"),
     )
 
     # Email the score (IT Passport results are shown on screen and in My Page
@@ -622,7 +691,8 @@ def _attempt_view(r: dict) -> dict:
         if r["total_questions"] else 0,
         "durationSeconds": r["duration_seconds"],
         "finishedAt": r["finished_at"].isoformat(),
-        "itppScore": score,
+        "itppScore": score if score and "fieldScores" in score else None,
+        "qc3Score": score if score and "partScores" in score else None,
     }
 
 

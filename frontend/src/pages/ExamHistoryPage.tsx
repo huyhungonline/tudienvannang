@@ -12,6 +12,7 @@ interface ExamAttempt {
   durationSeconds: number | null;
   finishedAt: string;
   itppScore: { totalScore: number; maxScore: number; passed: boolean } | null;
+  qc3Score: { totalPercent: number; passed: boolean } | null;
   certificate: { code: string; category: string; nameJa: string; nameVi: string | null };
 }
 
@@ -89,6 +90,11 @@ export function ExamHistoryPage() {
                       <>
                         <strong>{a.itppScore.totalScore}/{a.itppScore.maxScore}</strong>{' '}
                         {a.itppScore.passed ? 'ĐẠT' : 'CHƯA ĐẠT'}
+                      </>
+                    ) : a.qc3Score ? (
+                      <>
+                        <strong>{a.qc3Score.totalPercent}%</strong>{' '}
+                        {a.qc3Score.passed ? 'ĐẠT' : 'CHƯA ĐẠT'}
                       </>
                     ) : (
                       <strong>{a.scorePercent}%</strong>

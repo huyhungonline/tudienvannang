@@ -22,6 +22,9 @@ from services.mock_exam_service import (  # noqa: E402
     select_ids_by_field_quota,
     ITPP_FIELD_OF,
     QC3_CHAPTER_QUOTA,
+    QC3_PART_OF,
+    qc3_part,
+    qc3_scoring,
     select_ids_by_chapter_quota,
 )
 
@@ -174,6 +177,34 @@ check("QC3 methods and practice are 45/45", (sum(qc_counts[:5]), sum(qc_counts[5
 check("QC3 small pool returns what exists", len(select_ids_by_chapter_quota(qc_index[:10], 90, QC3_CHAPTER_QUOTA)), 10)
 
 print()
+# --- QC3 手法 / 実践 scoring -----------------------------------------------
+chapters = list(QC3_CHAPTER_QUOTA)
+check("chapters 1-5 are 手法", [QC3_PART_OF[c] for c in chapters[:5]], ["method"] * 5)
+check("chapters 6-10 are 実践", [QC3_PART_OF[c] for c in chapters[5:]], ["practice"] * 5)
+check("qc3_part names the part", qc3_part(chapters[0]), {"id": "method", "nameJa": "手法"})
+check("unknown chapter has no part", qc3_part("unknown"), None)
+
+
+def qc3_results(method_ok, practice_ok, per_part=45):
+    rows = []
+    for part, ok, chapter in (("method", method_ok, chapters[0]), ("practice", practice_ok, chapters[5])):
+        rows += [{"knowledgeGroup": chapter, "isCorrect": i < ok} for i in range(per_part)]
+    return rows
+
+
+good = qc3_scoring(qc3_results(35, 35))
+check("78% with both parts >= 50% passes", (good["totalPercent"], good["passed"]), (77.8, True))
+edge = qc3_scoring(qc3_results(32, 31))  # 63/90 = 70.0%
+check("exactly 70% total passes", (edge["totalPercent"], edge["passed"]), (70.0, True))
+below = qc3_scoring(qc3_results(32, 30))  # 62/90 = 68.9%
+check("68.9% total fails", (below["totalPercent"], below["passed"]), (68.9, False))
+lopsided_qc = qc3_scoring(qc3_results(45, 22))  # 74.4% total but practice 48.9%
+check("high total but 実践 < 50% fails",
+      (lopsided_qc["totalPassed"], lopsided_qc["passed"], lopsided_qc["failingParts"]),
+      (True, False, ["practice"]))
+half = qc3_scoring(qc3_results(23, 23))  # both 51.1%, total 51.1% < 70
+check("parts >= 50% but total < 70% fails", (half["passed"], half["failingParts"]), (False, []))
+
 if failures:
     print(f"{len(failures)} check(s) FAILED")
     sys.exit(1)

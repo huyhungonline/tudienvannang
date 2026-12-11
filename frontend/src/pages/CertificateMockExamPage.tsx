@@ -33,6 +33,7 @@ interface QuestionResult extends ExamPdfReferences {
   translationVi: string;
   explanationVi: string;
   vocab: VocabItem[];
+  part?: { id: string; nameJa: string } | null;
   options?: { id: string; label: string; vi: string }[];
 }
 
@@ -56,8 +57,28 @@ interface ItppScore {
   failingFields: string[];
 }
 
+interface Qc3PartScore {
+  part: string;
+  nameJa: string;
+  correct: number;
+  total: number;
+  percent: number;
+  passed: boolean;
+}
+
+interface Qc3Score {
+  totalPercent: number;
+  passTotal: number;
+  passPart: number;
+  partScores: Qc3PartScore[];
+  passed: boolean;
+  totalPassed: boolean;
+  failingParts: string[];
+}
+
 interface GradeResult {
   itppScore?: ItppScore;
+  qc3Score?: Qc3Score;
   attemptId: number | null;
   totalQuestions: number;
   correctCount: number;
@@ -344,6 +365,27 @@ export function CertificateMockExamPage() {
             </div>
           )}
 
+          {result.qc3Score && (
+            <div className={`mock-score-card itpp-score ${result.qc3Score.passed ? 'is-pass' : 'is-fail'}`}>
+              <div className="mock-score-main">
+                {result.qc3Score.totalPercent}
+                <small> %</small>
+              </div>
+              <div className="mock-score-detail">
+                <strong>{result.qc3Score.passed ? 'ĐẠT' : 'CHƯA ĐẠT'}</strong>
+                {' '}(cần ≥ {result.qc3Score.passTotal}% tổng và mỗi phần ≥ {result.qc3Score.passPart}%)
+                <ul className="itpp-field-scores">
+                  {result.qc3Score.partScores.map((p) => (
+                    <li key={p.part} className={p.passed ? '' : 'is-fail'}>
+                      {p.nameJa}: <strong>{p.percent}%</strong> ({p.correct}/{p.total} câu){' '}
+                      {p.passed ? '✅' : '❌'}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
+
           <div className="mock-score-card">
             <div className="mock-score-main">{result.scorePercent}%</div>
             <div className="mock-score-detail">
@@ -393,6 +435,7 @@ export function CertificateMockExamPage() {
                     <span className="exam-question-no">
                       {r.isCorrect ? '✅' : '❌'} 問{r.questionNo}
                     </span>
+                    {r.part && <span className="cbt-part-badge">{r.part.nameJa}</span>}
                     <p className="exam-question-text">{r.questionJa}</p>
                   </div>
                   <ExamPdfLinks assets={r.assets} passage={r.passage} />
