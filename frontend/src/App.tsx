@@ -22,6 +22,7 @@ import { CertificateDetailPage } from './pages/CertificateDetailPage';
 import { CertificateVocabularyPage } from './pages/CertificateVocabularyPage';
 import { CertificateExamPage } from './pages/CertificateExamPage';
 import { CertificateMockExamPage } from './pages/CertificateMockExamPage';
+import { CertificateVocabQuizPage } from './pages/CertificateVocabQuizPage';
 import { RequireItPassportAccount } from './components/RequireItPassportAccount';
 import { RequireVipOrAdmin } from './components/RequireVipOrAdmin';
 import { ClassRegistrationPage, ClassRegistrationFormPage } from './pages/ClassRegistrationPage';
@@ -62,6 +63,7 @@ function App() {
             <Route path="/certificates/:category/:code" element={<CertificateDetailPage />} />
             <Route path="/certificates/:category/:code/vocabulary" element={<CertificateVocabularyPage />} />
             <Route path="/certificates/:category/:code/exam" element={<RequireVipOrAdmin><CertificateExamPage /></RequireVipOrAdmin>} />
+            <Route path="/certificates/:category/:code/vocab-quiz" element={<RequireVipOrAdmin><CertificateVocabQuizPage /></RequireVipOrAdmin>} />
             <Route path="/certificates/:category/:code/mock-exam" element={<RequireItPassportAccount><CertificateMockExamPage /></RequireItPassportAccount>} />
           </Routes>
         </main>

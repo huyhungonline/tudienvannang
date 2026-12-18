@@ -3552,3 +3552,14 @@ body {
   background: #fff5f5;
   box-shadow: 0 4px 12px rgba(229, 57, 53, 0.25);
 }
+
+/* Vocabulary quiz */
+.vocab-quiz-progress { position: sticky; top: 0; background: #fff; padding: 8px 0; font-weight: 600; border-bottom: 1px solid #eee; z-index: 5; }
+.vocab-quiz-question { padding: 14px 0; border-bottom: 1px solid #eee; }
+.vocab-quiz-term { font-size: 1.05rem; margin: 0 0 8px; }
+.vocab-quiz-reading { color: #666; }
+.vocab-quiz-option { display: flex; gap: 8px; align-items: flex-start; padding: 6px 10px; margin: 4px 0; border: 1px solid #ddd; border-radius: 6px; cursor: pointer; }
+.vocab-quiz-option:hover { background: #f5f9ff; }
+.vocab-quiz-option.selected { border-color: #1976d2; background: #e8f1fd; }
+.vocab-quiz-score { text-align: center; padding: 18px; background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 8px; margin: 12px 0 18px; }
+.vocab-quiz-score-number { font-size: 2.6rem; font-weight: 700; color: #1976d2; }

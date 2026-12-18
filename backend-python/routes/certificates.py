@@ -12,6 +12,7 @@ from pydantic import BaseModel
 import db
 from middleware.auth import get_current_user
 from services import mock_exam_service
+from services import vocab_quiz_service
 from services import quiz_content_service as content
 
 router = APIRouter(prefix="/api/certificates", tags=["certificates"])
@@ -170,6 +171,42 @@ async def get_theory_pdf(code: str, _: str = Depends(require_vip_or_admin)):
         raise HTTPException(status_code=404, detail='Document not found')
     return FileResponse(path, media_type='application/pdf', content_disposition_type='inline',
                         headers={'Cache-Control': 'private, no-store'})
+
+
+class VocabQuizSubmission(BaseModel):
+    answers: list[Optional[int]]
+
+
+def _vocab_quiz_cert(code: str) -> str:
+    if code not in vocab_quiz_service.SUPPORTED_CERTS:
+        raise HTTPException(status_code=404, detail="Vocabulary quiz not available")
+    return code
+
+
+@router.get("/{code}/vocab-quiz/start")
+async def start_vocab_quiz(code: str, user_id: str = Depends(require_vip_or_admin)):
+    """100 random words with 6 meanings each. Correct answers stay on the server."""
+    try:
+        return await vocab_quiz_service.start_quiz(user_id, _vocab_quiz_cert(code))
+    except LookupError:
+        raise HTTPException(status_code=404, detail="No vocabulary available")
+
+
+@router.post("/{code}/vocab-quiz/{attempt_id}/submit")
+async def submit_vocab_quiz(code: str, attempt_id: str, body: VocabQuizSubmission,
+                            user_id: str = Depends(require_vip_or_admin)):
+    """Grade the quiz, save the result and mail the score to the learner."""
+    try:
+        return await vocab_quiz_service.submit_quiz(user_id, _vocab_quiz_cert(code), attempt_id, body.answers)
+    except LookupError:
+        raise HTTPException(status_code=404, detail="Attempt not found")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.get("/{code}/vocab-quiz/history")
+async def vocab_quiz_history(code: str, user_id: str = Depends(require_vip_or_admin)):
+    return {"attempts": await vocab_quiz_service.list_history(user_id, _vocab_quiz_cert(code))}
 
 
 @router.get('/{code}/topics')

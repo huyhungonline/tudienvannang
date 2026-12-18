@@ -365,3 +365,57 @@ def send_mock_exam_result_email(
         {_html_button(f"{APP_URL}/certificates", "結果の詳細を見る")}"""
 
     return send_email(to, subject, text_body, html=_html_shell("模擬試験 結果通知", content))
+
+
+def send_vocab_quiz_result_email(to: str, correct: int, total: int, wrong: list[dict] | None = None) -> bool:
+    """Mail the score of the QC vocabulary quiz (Vietnamese) with the missed words."""
+    wrong = wrong or []
+    subject = f"【{FROM_NAME}】Kết quả kiểm tra từ vựng QC検定 3級: {correct}/{total}"
+
+    lines = [
+        "Cảm ơn bạn đã hoàn thành bài kiểm tra từ vựng tổng hợp QC検定 3級.",
+        "",
+        f"Kết quả: {correct}/{total} câu đúng",
+    ]
+    if wrong:
+        lines += ["", f"Các từ làm sai ({len(wrong)} từ):"]
+        for w in wrong:
+            lines.append(f"- {w['term']}（{w['reading']}）: {w['correct']}")
+    lines += ["", f"Làm lại bài kiểm tra: {APP_URL}/certificates/thucpham/qc3/vocab-quiz", "", FROM_NAME]
+    text_body = "\n".join(lines)
+
+    rows = "".join(
+        f"""
+        <tr>
+          <td style="padding:8px 12px;border-bottom:1px solid #eee;color:#333;">{_escape_html(w['term'])}（{_escape_html(w['reading'])}）</td>
+          <td style="padding:8px 12px;border-bottom:1px solid #eee;color:#15803d;font-weight:600;">{_escape_html(w['correct'])}</td>
+        </tr>"""
+        for w in wrong
+    )
+    wrong_section = f"""
+        <h3 style="margin:28px 0 10px;font-size:15px;color:#333;font-weight:600;">
+          Các từ làm sai ({len(wrong)} từ)
+        </h3>
+        <table role="presentation" style="width:100%;border-collapse:collapse;font-size:14px;">
+          <tr style="background:#f8fafc;">
+            <th style="padding:8px 12px;text-align:left;color:#666;">Từ vựng</th>
+            <th style="padding:8px 12px;text-align:left;color:#666;">Nghĩa đúng</th>
+          </tr>{rows}
+        </table>""" if wrong else ""
+
+    content = f"""
+        <p style="margin:0 0 18px;font-size:14px;color:#555;line-height:1.8;">
+          Cảm ơn bạn đã hoàn thành bài kiểm tra từ vựng tổng hợp QC検定 3級.
+        </p>
+        <table role="presentation" style="width:100%;background:#f8fafc;border:1px solid #e5e7eb;border-radius:8px;">
+          <tr>
+            <td style="padding:18px 20px;text-align:center;">
+              <div style="color:#666;font-size:13px;">Số câu đúng</div>
+              <div style="color:#1976d2;font-size:34px;font-weight:700;">{correct}/{total}</div>
+            </td>
+          </tr>
+        </table>
+        {wrong_section}
+        {_html_button(f"{APP_URL}/certificates/thucpham/qc3/vocab-quiz", "Làm lại bài kiểm tra")}"""
+
+    return send_email(to, subject, text_body, html=_html_shell("Kết quả kiểm tra từ vựng", content))
