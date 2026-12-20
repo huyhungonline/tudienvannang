@@ -17,7 +17,11 @@ function formatDate(iso: string): string {
 }
 
 export function CertificateVocabQuizPage() {
-  const { category, code } = useParams<{ category: string; code: string }>();
+  const { category, code, chapter } = useParams<{ category: string; code: string; chapter?: string }>();
+  // Set when taking a 20-word chapter quiz; undefined for the full 100-word test.
+  const chapterNo = chapter ? Number(chapter) : null;
+  const query = chapterNo ? `?chapter=${chapterNo}` : '';
+  const [chapterName, setChapterName] = useState<string | null>(null);
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [answers, setAnswers] = useState<(number | null)[]>([]);
   const [result, setResult] = useState<QuizResult | null>(null);
@@ -28,11 +32,21 @@ export function CertificateVocabQuizPage() {
 
   const loadHistory = () => {
     if (!code) return;
-    get<{ attempts: HistoryItem[] }>(`/certificates/${code}/vocab-quiz/history`)
+    get<{ attempts: HistoryItem[] }>(`/certificates/${code}/vocab-quiz/history${query}`)
       .then((d) => setHistory(d.attempts))
       .catch(() => undefined);
   };
-  useEffect(loadHistory, [code]);
+  useEffect(loadHistory, [code, query]);
+
+  useEffect(() => {
+    setQuiz(null);
+    setResult(null);
+    setChapterName(null);
+    if (!code || !chapterNo) return;
+    get<{ chapters: { no: number; name: string }[] }>(`/certificates/${code}/vocab-quiz/chapters`)
+      .then((d) => setChapterName(d.chapters.find((c) => c.no === chapterNo)?.name ?? null))
+      .catch(() => undefined);
+  }, [code, chapterNo]);
 
   const start = async () => {
     if (!code) return;
@@ -40,7 +54,7 @@ export function CertificateVocabQuizPage() {
     setError(null);
     setResult(null);
     try {
-      const q = await get<Quiz>(`/certificates/${code}/vocab-quiz/start`);
+      const q = await get<Quiz>(`/certificates/${code}/vocab-quiz/start${query}`);
       setQuiz(q);
       setAnswers(new Array(q.total).fill(null));
       window.scrollTo(0, 0);
@@ -74,18 +88,26 @@ export function CertificateVocabQuizPage() {
 
   return (
     <div className="reading-posts-page certificate-page vocab-quiz-page">
-      <Link to={`/certificates/${category}/${code}`} className="btn-back">← Quay lại</Link>
-      <h2>Kiểm tra từ vựng tổng hợp</h2>
+      <Link to={chapterNo ? `/certificates/${category}/${code}/vocab-chapters` : `/certificates/${category}/${code}`} className="btn-back">← Quay lại</Link>
+      <h2>{chapterNo ? `Kiểm tra từ vựng — Chủ đề ${chapterNo}` : 'Kiểm tra từ vựng tổng hợp'}</h2>
+      {chapterNo && chapterName && <p lang="ja"><strong>{chapterName}</strong></p>}
 
       {error && <div className="form-error">{error}</div>}
 
       {!quiz && !result && (
         <>
-          <p>
-            Bài kiểm tra gồm <strong>100 câu</strong> chọn ngẫu nhiên từ kho từ vựng QC検定 3級. Mỗi câu có một từ tiếng Nhật
-            và 6 đáp án nghĩa tiếng Việt, chọn 1 đáp án đúng. Sau khi nộp bài, kết quả (số câu đúng trên 100) được lưu lại
-            và gửi về email của bạn.
-          </p>
+          {chapterNo ? (
+            <p>
+              Bài kiểm tra gồm <strong>20 câu</strong> chọn ngẫu nhiên từ các từ vựng của chủ đề này. Mỗi câu có một từ
+              tiếng Nhật và 6 đáp án nghĩa tiếng Việt, chọn 1 đáp án đúng. Sau khi nộp bài, kết quả được lưu lại.
+            </p>
+          ) : (
+            <p>
+              Bài kiểm tra gồm <strong>100 câu</strong> chọn ngẫu nhiên từ kho từ vựng QC検定 3級. Mỗi câu có một từ tiếng Nhật
+              và 6 đáp án nghĩa tiếng Việt, chọn 1 đáp án đúng. Sau khi nộp bài, kết quả (số câu đúng trên 100) được lưu lại
+              và gửi về email của bạn.
+            </p>
+          )}
           <button className="btn-submit" onClick={start} disabled={loading}>
             {loading ? <><Spinner /> Đang tạo đề...</> : 'Bắt đầu làm bài'}
           </button>
@@ -138,7 +160,7 @@ export function CertificateVocabQuizPage() {
           <div className="vocab-quiz-score">
             <div>Kết quả của bạn</div>
             <div className="vocab-quiz-score-number">{result.correct}/{result.total}</div>
-            <p>Kết quả đã được lưu và gửi về email của bạn.</p>
+            <p>{chapterNo ? 'Kết quả đã được lưu.' : 'Kết quả đã được lưu và gửi về email của bạn.'}</p>
           </div>
           {result.wrong.length > 0 && (
             <>

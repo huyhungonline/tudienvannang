@@ -184,12 +184,17 @@ def _vocab_quiz_cert(code: str) -> str:
 
 
 @router.get("/{code}/vocab-quiz/start")
-async def start_vocab_quiz(code: str, user_id: str = Depends(require_vip_or_admin)):
-    """100 random words with 6 meanings each. Correct answers stay on the server."""
+async def start_vocab_quiz(code: str, chapter: Optional[int] = None, user_id: str = Depends(require_vip_or_admin)):
+    """100 random words (or 20 of one chapter) with 6 meanings each. Correct answers stay on the server."""
     try:
-        return await vocab_quiz_service.start_quiz(user_id, _vocab_quiz_cert(code))
+        return await vocab_quiz_service.start_quiz(user_id, _vocab_quiz_cert(code), chapter)
     except LookupError:
         raise HTTPException(status_code=404, detail="No vocabulary available")
+
+
+@router.get("/{code}/vocab-quiz/chapters")
+async def vocab_quiz_chapters(code: str, user_id: str = Depends(require_vip_or_admin)):
+    return {"chapters": await vocab_quiz_service.list_chapters(user_id, _vocab_quiz_cert(code))}
 
 
 @router.post("/{code}/vocab-quiz/{attempt_id}/submit")
@@ -205,8 +210,8 @@ async def submit_vocab_quiz(code: str, attempt_id: str, body: VocabQuizSubmissio
 
 
 @router.get("/{code}/vocab-quiz/history")
-async def vocab_quiz_history(code: str, user_id: str = Depends(require_vip_or_admin)):
-    return {"attempts": await vocab_quiz_service.list_history(user_id, _vocab_quiz_cert(code))}
+async def vocab_quiz_history(code: str, chapter: Optional[int] = None, user_id: str = Depends(require_vip_or_admin)):
+    return {"attempts": await vocab_quiz_service.list_history(user_id, _vocab_quiz_cert(code), chapter_no=chapter)}
 
 
 @router.get('/{code}/topics')

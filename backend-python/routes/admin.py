@@ -7,7 +7,7 @@ import db
 from middleware.auth import get_current_user
 from services.auth_service import validate_email, validate_password
 from services.email_service import send_pro_upgrade_email
-from services import market_overview_service
+from services import market_overview_service, vocab_quiz_service
 
 router = APIRouter(prefix="/api/admin")
 
@@ -32,6 +32,12 @@ class UpdateUserRequest(BaseModel):
     password: Optional[str] = None
     isAdmin: Optional[bool] = None
     isVip: Optional[bool] = None
+
+
+@router.get("/qc-quiz-results")
+async def qc_quiz_results(_: str = Depends(require_admin)):
+    """Vocabulary quiz scores of every QC3 learner (full test and per chapter)."""
+    return await vocab_quiz_service.admin_results("qc3")
 
 
 @router.get("/users")

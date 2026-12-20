@@ -69,6 +69,12 @@ export function CertificateDetailPage() {
             <p>Vocabulary test (100 câu)</p>
           </Link>
         )}
+        {code === 'qc3' && (
+          <Link to={`/certificates/${category}/${code}/vocab-chapters`} className="certificate-choice-card">
+            <h3>🗂️ Kiểm tra từ vựng theo chủ đề</h3>
+            <p>10 chủ đề, mỗi bài 20 câu</p>
+          </Link>
+        )}
         <Link to={`/certificates/${category}/${code}/mock-exam`} className="certificate-choice-card">
           <h3>⏱ Thi thử</h3>
           <p>Mock exam</p>

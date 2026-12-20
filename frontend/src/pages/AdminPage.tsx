@@ -10,6 +10,7 @@ import { BookCustomersManagement } from './BookCustomersManagement';
 import { EmailContactsManagement } from './EmailContactsManagement';
 import { MarketOverview } from './MarketOverview';
 import { MockExamSchedulesManagement } from './MockExamSchedulesManagement';
+import { QcQuizResultsManagement } from './QcQuizResultsManagement';
 
 interface AdminUser {
   id: string;
@@ -26,7 +27,7 @@ interface Subscriber {
   created_at: string | null;
 }
 
-type AdminView = 'menu' | 'users' | 'mailer' | 'questions' | 'reading' | 'books' | 'class-registrations' | 'class-registrations-qc' | 'class-sessions' | 'workbook-orders' | 'book-customers' | 'email-contacts' | 'email-contacts-qc' | 'market' | 'mock-exam-schedules';
+type AdminView = 'menu' | 'users' | 'mailer' | 'questions' | 'reading' | 'books' | 'class-registrations' | 'class-registrations-qc' | 'class-sessions' | 'workbook-orders' | 'book-customers' | 'email-contacts' | 'email-contacts-qc' | 'market' | 'mock-exam-schedules' | 'qc-quiz-results';
 
 export function AdminPage() {
   const { isAuthenticated } = useAuth();
@@ -86,6 +87,9 @@ export function AdminPage() {
           <button className="admin-menu-item" onClick={() => setView('mock-exam-schedules')}>
             🗓️ Cài đặt thời gian thi thử
           </button>
+          <button className="admin-menu-item" onClick={() => setView('qc-quiz-results')}>
+            📊 Kết quả kiểm tra lớp QC
+          </button>
         </div>
       </div>
     );
@@ -108,6 +112,7 @@ export function AdminPage() {
       {view === 'books' && <BooksManagement />}
       {view === 'market' && <MarketOverview />}
       {view === 'mock-exam-schedules' && <MockExamSchedulesManagement />}
+      {view === 'qc-quiz-results' && <QcQuizResultsManagement />}
     </div>
   );
 }
