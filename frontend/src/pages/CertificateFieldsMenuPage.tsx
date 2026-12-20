@@ -39,6 +39,10 @@ export function CertificateFieldsMenuPage() {
             <p>{cat.labelVi}</p>
           </Link>
         ))}
+        <Link to="/certificates/thucpham/qc3" className="certificate-card">
+          <h3>QC検定 3級</h3>
+          <p>Quản lý chất lượng (QC)</p>
+        </Link>
       </div>
       {showList && (
         <div className="cert-modal-overlay" onClick={() => setShowList(false)}>
