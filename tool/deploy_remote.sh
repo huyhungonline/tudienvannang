@@ -59,6 +59,9 @@ print('Backend database/session settings verified (values hidden)')
 PY
 echo '=== Build images while existing services continue running ==='
 compose build backend frontend
+echo '=== Run backend unit tests in the new image (deployment stops here if any fail) ==='
+# No database or SMTP is touched; services keep running the old version until tests pass.
+compose run --rm --no-deps -T backend python -m unittest discover -s tests
 echo '=== Apply new database migrations ==='
 # Migrations up to BASELINE are already in production (several are destructive seed
 # scripts and must never be replayed); they are only recorded. Later ones run once, in a transaction.

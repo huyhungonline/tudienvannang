@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException, Depends, BackgroundTasks
 from pydantic import BaseModel
 from models import AuthRequest
 from services import auth_service
-from services.email_service import send_password_reset_email, send_email, send_welcome_email
+from services.email_service import send_password_reset_email, send_welcome_email
 from middleware.auth import get_current_user
 import db
 import secrets
@@ -26,13 +26,6 @@ class ResetPasswordWithTokenRequest(BaseModel):
     newPassword: str
 
 
-@router.get("/test-email")
-async def test_email_endpoint():
-    """Temporary test endpoint to debug email sending from API context."""
-    result = send_email("huyhungonline@gmail.com", "API email test", "This email was sent from an API endpoint.")
-    return {"sent": result}
-
-
 @router.post("/register", status_code=201)
 async def register(body: AuthRequest, background_tasks: BackgroundTasks):
     try:
@@ -42,10 +35,7 @@ async def register(body: AuthRequest, background_tasks: BackgroundTasks):
     except PermissionError as e:
         raise HTTPException(status_code=403, detail=str(e))
     except ValueError as e:
-        message = str(e)
-        if message == "Email already registered":
-            raise HTTPException(status_code=400, detail=message)
-        raise HTTPException(status_code=400, detail=message)
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception:
         raise HTTPException(status_code=500, detail="Internal server error")
 
@@ -84,7 +74,7 @@ async def change_password(body: ChangePasswordRequest, user_id: str = Depends(ge
 @router.post("/forgot-password")
 async def forgot_password(body: ForgotPasswordRequest):
     """Generate new password and send to user email."""
-    user = await db.query_one("SELECT id, email FROM users WHERE email = $1", body.email)
+    user = await db.query_one("SELECT id, email FROM users WHERE lower(email) = $1", auth_service.normalize_email(body.email))
     if user:
         # Generate random password
         import string

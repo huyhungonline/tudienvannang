@@ -1,6 +1,7 @@
 import re
 from datetime import datetime, timedelta, timezone
 
+import asyncpg
 import bcrypt
 import jwt
 import httpx
@@ -70,7 +71,12 @@ def _create_token(user_id: str) -> str:
     return jwt.encode(payload, JWT_SECRET, algorithm="HS256")
 
 
+def normalize_email(email: str) -> str:
+    return email.strip().lower() if isinstance(email, str) else email
+
+
 async def register(email: str, password: str, captcha_token: str) -> dict:
+    email = normalize_email(email)
     if not validate_email(email):
         raise ValueError("Invalid email format")
 
@@ -83,15 +89,19 @@ async def register(email: str, password: str, captcha_token: str) -> dict:
     if not captcha_valid:
         raise PermissionError("CAPTCHA verification failed")
 
-    existing = await db.query_one("SELECT id FROM users WHERE email = $1", email)
+    existing = await db.query_one("SELECT id FROM users WHERE lower(email) = $1", email)
     if existing:
         raise ValueError("Email already registered")
 
     password_hash = _hash_password(password)
-    row = await db.query_one(
-        "INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id, email, created_at, is_admin, is_vip",
-        email, password_hash,
-    )
+    try:
+        row = await db.query_one(
+            "INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id, email, created_at, is_admin, is_vip",
+            email, password_hash,
+        )
+    except asyncpg.UniqueViolationError:
+        # Two concurrent registrations passed the check above.
+        raise ValueError("Email already registered")
 
     token = _create_token(str(row["id"]))
     return {
@@ -111,8 +121,9 @@ async def login(email: str, password: str, captcha_token: str) -> dict:
     if not captcha_valid:
         raise PermissionError("CAPTCHA verification failed")
 
+    email = normalize_email(email)
     row = await db.query_one(
-        "SELECT id, email, password_hash, created_at, is_admin, is_vip FROM users WHERE email = $1",
+        "SELECT id, email, password_hash, created_at, is_admin, is_vip FROM users WHERE lower(email) = $1",
         email,
     )
     if not row:
