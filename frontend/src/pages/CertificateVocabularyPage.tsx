@@ -90,7 +90,7 @@ export function CertificateVocabularyPage() {
               <tr key={idx}>
                 <td className="word-cell">{e.term}</td>
                 <td>{e.reading}</td>
-                <td>{e.meaningVi}</td>
+                <td style={{ whiteSpace: 'pre-line' }}>{e.meaningVi}</td>
                 <td className="vocab-example-cell">
                   {e.exampleJa && <div>{e.exampleJa}</div>}
                   {e.exampleReading && <div className="vocab-example-reading">{e.exampleReading}</div>}

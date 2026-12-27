@@ -150,6 +150,17 @@ async def get_exam_answer(question_id: int, _: str = Depends(require_vip_or_admi
             'passage':content.public_question(row,include_translation=True)['passage']}
 
 
+@router.get('/images/{code}/{filename}')
+async def get_question_image(code: str,filename: str):
+    if not re.fullmatch(r'[a-z0-9_]+',code) or not re.fullmatch(r'[A-Za-z0-9_.-]+\.(png|jpg|jpeg|webp)',filename):
+        raise HTTPException(status_code=404,detail='Image not found')
+    directory=Path(os.getenv('CERT_IMAGES_PATH',str(Path(__file__).resolve().parents[1]/'certificate_images')))
+    path=directory/code/filename
+    if not path.is_file():
+        raise HTTPException(status_code=404,detail='Image not found')
+    return FileResponse(path,headers={'Cache-Control':'public, max-age=86400'})
+
+
 @router.get('/documents/{filename}')
 async def get_exam_document(filename: str):
     if not re.fullmatch(r'\d{4}[a-z0-9_]+_ip_qs\.pdf',filename):

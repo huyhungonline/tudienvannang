@@ -3,6 +3,14 @@ import { Link } from 'react-router-dom';
 import { CERTIFICATE_CATEGORIES } from '../constants/certificateCategories';
 import { CERTIFICATE_LIST } from '../constants/certificateList';
 
+const EXTRA_CARDS = [
+  { to: '/certificates/itpp/sg', ja: 'セキュリティマネジメント試験', vi: 'Quản lý an ninh thông tin (SG)' },
+  { to: '/certificates/dien/denkikoji1', ja: '第1種電気工事士', vi: 'Thợ điện công trình hạng 1' },
+  { to: '/certificates/dien/denkikoji2', ja: '第2種電気工事士', vi: 'Thợ điện công trình hạng 2' },
+  { to: '/certificates/kikenbutsu/kikenbutsu4', ja: '危険物取扱者 乙種第4類', vi: 'Quản lý chất nguy hiểm (loại 4)' },
+  { to: '/certificates/unko/unkokanri_kamotsu', ja: '運行管理者（貨物）', vi: 'Quản lý vận hành (vận tải hàng hóa)' },
+];
+
 export function CertificateFieldsMenuPage() {
   const [showList, setShowList] = useState(false);
 
@@ -43,6 +51,12 @@ export function CertificateFieldsMenuPage() {
           <h3>QC検定 3級</h3>
           <p>Quản lý chất lượng (QC)</p>
         </Link>
+        {EXTRA_CARDS.map((card) => (
+          <Link key={card.to} to={card.to} className="certificate-card">
+            <h3>{card.ja}</h3>
+            <p>{card.vi}</p>
+          </Link>
+        ))}
       </div>
       {showList && (
         <div className="cert-modal-overlay" onClick={() => setShowList(false)}>

@@ -2,6 +2,7 @@ export interface ExamPdfAsset {
   type: string;
   url: string;
   pages: number[];
+  alt?: string;
 }
 
 export interface ExamPdfReferences {
@@ -11,11 +12,19 @@ export interface ExamPdfReferences {
 
 export function ExamPdfLinks({ assets, passage }: ExamPdfReferences) {
   const links = [...(assets ?? []), ...(passage?.assets ?? [])];
+  const images = links.filter(asset => asset.type === 'image');
   const pages = new Map<string, { url: string; page: number }>();
-  for (const asset of links) {
+  for (const asset of links.filter(item => item.type !== 'image')) {
     for (const page of asset.pages) {
       pages.set(`${asset.url}#page=${page}`, { url: asset.url, page });
     }
+  }
+  if (images.length && !pages.size) {
+    return (
+      <div className="exam-images">
+        {images.map(image => <img key={image.url} src={image.url} alt={image.alt || 'Hình đề bài'} style={{ maxWidth: '100%' }} />)}
+      </div>
+    );
   }
   if (!pages.size) return null;
   return (

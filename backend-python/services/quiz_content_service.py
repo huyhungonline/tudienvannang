@@ -11,10 +11,13 @@ BANK_SCOPE = """(q.source_key IS NOT NULL OR NOT EXISTS (
     SELECT 1 FROM certificate_exam_questions imported
     WHERE imported.certificate_id=q.certificate_id AND imported.source_key IS NOT NULL))
     AND (q.source_key IS NULL OR (
-        COALESCE(q.assets_json, '[]'::jsonb) = '[]'::jsonb
+        -- Only PDF-page references are held back; rendered images are served.
+        NOT EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(q.assets_json, '[]'::jsonb)) a
+            WHERE a->>'kind' IS DISTINCT FROM 'image')
         AND NOT EXISTS (SELECT 1 FROM certificate_passages visual_passage
             WHERE visual_passage.id=q.passage_id
-            AND COALESCE(visual_passage.assets_json, '[]'::jsonb) <> '[]'::jsonb)
+            AND EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(visual_passage.assets_json, '[]'::jsonb)) pa
+                WHERE pa->>'kind' IS DISTINCT FROM 'image'))
     ))"""
 # Temporarily serve text-only imported questions. PDF-dependent questions stay
 # stored so they can be restored after their figures/tables have been rendered.
@@ -30,6 +33,12 @@ def decoded(value, default):
 def assets(value):
     result=[]
     for item in decoded(value,[]):
+        if item.get('kind')=='image':
+            path=PurePosixPath(item.get('path',''))
+            if len(path.parts)==2 and re.fullmatch(r'[a-z0-9_]+',path.parts[0]) and re.fullmatch(r'[A-Za-z0-9_.-]+',path.parts[1]):
+                result.append(dict(type='image',url=f'/api/certificates/images/{path.parts[0]}/{path.parts[1]}',
+                                   alt=item.get('alt',''),pages=[]))
+            continue
         filename=PurePosixPath(item.get('path','')).name
         if re.fullmatch(r'\d{4}[a-z0-9_]+_ip_qs\.pdf',filename):
             result.append(dict(type='pdf_page',url=f'/api/certificates/documents/{filename}',
@@ -55,7 +64,8 @@ def public_question(row, include_translation=False):
                 options=[{k:o[k] for k in (('id','label','ja','vi') if include_translation else ('id','label','ja'))}
                          for o in options],
                 knowledgeGroup=row.get('knowledge_group'),assets=assets(row.get('assets_json')),
-                passage=passage,reviewStatus=row.get('review_status'))
+                passage=passage,reviewStatus=row.get('review_status'),
+                selectCount=int(decoded(row.get('source_json'),{}).get('select',1) or 1))
     if include_translation:
         result['question']['vi']=row['translation_vi']
     return result
@@ -63,7 +73,9 @@ def public_question(row, include_translation=False):
 
 def answer_details(row):
     options=decoded(row.get('options_json'),[])
-    correct=next((o['id'] for o in options if o['label']==row['answer_label']),None)
+    wanted=[x.strip() for x in (row['answer_label'] or '').split(',')]
+    ids=[o['id'] for o in options if o['label'] in wanted]
+    correct=ids[0] if len(wanted)==1 and ids else None
     return dict(translationVi=row['translation_vi'],answerLabel=row['answer_label'],
                 correctOptionId=correct,explanationVi=row['explanation_vi'],
                 vocab=decoded(row.get('vocab_json'),[]),options=options,

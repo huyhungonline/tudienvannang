@@ -543,6 +543,35 @@ async def grade_attempt(
         expected = normalise_label(row["answer_label"])
         chosen = normalise_label(selected_by_id.get(qid))
         options = content.decoded(row.get('options_json'), [])
+        if "," in (row["answer_label"] or "") and options:
+            # Several correct answers ("1,4"): compare as sets of labels.
+            by_key = {k: o["label"] for o in options for k in (o["id"], o["label"])}
+            picked = set()
+            for part in (selected_by_id.get(qid) or "").split(","):
+                part = part.strip()
+                if not part:
+                    continue
+                if part not in by_key:
+                    raise ValueError("Invalid option")
+                picked.add(by_key[part])
+            wanted = {p.strip() for p in row["answer_label"].split(",")}
+            if picked == wanted:
+                correct_count += 1
+            results.append(
+                {
+                    "questionId": qid,
+                    "questionNo": row["question_no"],
+                    **content.public_question(row, include_translation=True),
+                    "selectedLabel": ",".join(sorted(picked)),
+                    "correctLabel": row["answer_label"],
+                    "isCorrect": picked == wanted,
+                    "translationVi": row["translation_vi"],
+                    "explanationVi": row["explanation_vi"],
+                    "vocab": content.decoded(row.get("vocab_json"), []),
+                    "correctOptionId": None,
+                }
+            )
+            continue
         if options and chosen:
             selected = next((o for o in options if chosen in (o['id'],o['label'])),None)
             if selected is None:

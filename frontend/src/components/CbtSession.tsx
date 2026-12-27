@@ -9,6 +9,7 @@ export interface CbtQuestion extends ExamPdfReferences {
   questionJa: string;
   question?: { ja: string };
   options?: { id: string; label: string; ja: string }[];
+  selectCount?: number;
   isTrueFalse: boolean;
   choices: string[];
   part?: { id: string; nameJa: string } | null;
@@ -46,7 +47,10 @@ export function CbtSession({ title, questions, selections, remaining, submitting
   const q = questions[active];
   const answered = questions.filter(item => !!selections[item.id]).length;
   const blank = questions.length - answered;
-  const pdfs = [...(q.assets ?? []), ...(q.passage?.assets ?? [])].flatMap(asset => asset.pages.map(page => ({ url: asset.url, page })));
+  const allAssets = [...(q.assets ?? []), ...(q.passage?.assets ?? [])];
+  const images = allAssets.filter(asset => asset.type === 'image');
+  const multi = (q.selectCount ?? 1) > 1;
+  const pdfs = allAssets.filter(asset => asset.type !== 'image').flatMap(asset => asset.pages.map(page => ({ url: asset.url, page })));
   const selectedPdf = pdfs[Math.min(pdfIndex, Math.max(pdfs.length - 1, 0))];
 
   useEffect(() => {
@@ -93,7 +97,8 @@ export function CbtSession({ title, questions, selections, remaining, submitting
           {q.passage?.text?.ja && <section className="cbt-passage"><button onClick={() => setShowPassage(value => !value)} aria-expanded={showPassage}>Bài đọc dùng chung <span>{showPassage ? '−' : '+'}</span></button>{showPassage && <p lang="ja">{q.passage.text.ja}</p>}</section>}
           <p className="cbt-stem" lang="ja">{q.question?.ja || q.questionJa}</p>
           {pdfs.length > 0 && <div className="cbt-source"><button className="cbt-source-toggle" onClick={() => setShowPdf(value => !value)} aria-expanded={showPdf}><span aria-hidden="true">▧</span> {showPdf ? 'Ẩn đề gốc' : 'Xem hình / bảng trong đề gốc'} <span aria-hidden="true">{showPdf ? '−' : '+'}</span></button>{showPdf && selectedPdf && <div className="cbt-pdf"><div className="cbt-pdf-toolbar"><label>Trang <select aria-label="Trang PDF" value={Math.min(pdfIndex, pdfs.length - 1)} onChange={event => setPdfIndex(Number(event.target.value))}>{pdfs.map((pdf, index) => <option key={`${pdf.url}-${pdf.page}-${index}`} value={index}>{pdf.page}</option>)}</select></label><a href={`${selectedPdf.url}#page=${selectedPdf.page}`} target="_blank" rel="noreferrer">Mở riêng ↗</a></div><iframe title={`Đề gốc trang ${selectedPdf.page}`} src={`${selectedPdf.url}#page=${selectedPdf.page}&view=FitH&toolbar=0`} /></div>}</div>}
-          <fieldset className="cbt-options" disabled={submitting}><legend>Chọn một đáp án</legend>{q.options?.length ? q.options.map(option => <label key={option.id} className={`cbt-option ${selections[q.id] === option.label ? 'is-selected' : ''}`}><input type="radio" name={`answer-${q.id}`} checked={selections[q.id] === option.label} onChange={() => onSelect(q.id, option.label)} /><span className="cbt-option-label" aria-hidden="true">{option.label}</span><span lang="ja">{option.ja}</span></label>) : q.choices.map(choice => <label key={choice} className={`cbt-option ${selections[q.id] === choice ? 'is-selected' : ''}`}><input type="radio" name={`answer-${q.id}`} checked={selections[q.id] === choice} onChange={() => onSelect(q.id, choice)} /><span className="cbt-option-label">{choice}</span><span>{q.isTrueFalse ? (choice === '○' ? 'Đúng' : 'Sai') : `Chọn ${choice}`}</span></label>)}</fieldset>
+          {images.length > 0 && <div className="cbt-images">{images.map(image => <img key={image.url} src={image.url} alt={image.alt || 'Hình đề bài'} style={{ maxWidth: '100%' }} />)}</div>}
+          <fieldset className="cbt-options" disabled={submitting}><legend>{multi ? `Chọn ${q.selectCount} đáp án` : 'Chọn một đáp án'}</legend>{q.options?.length && multi ? q.options.map(option => { const picked = (selections[q.id] || '').split(',').filter(Boolean); const on = picked.includes(option.label); return <label key={option.id} className={`cbt-option ${on ? 'is-selected' : ''}`}><input type="checkbox" checked={on} onChange={() => { const next = on ? picked.filter(x => x !== option.label) : [...picked, option.label]; onSelect(q.id, next.length ? next.join(',') : null); }} /><span className="cbt-option-label" aria-hidden="true">{option.label}</span><span lang="ja">{option.ja}</span></label>; }) : q.options?.length ? q.options.map(option => <label key={option.id} className={`cbt-option ${selections[q.id] === option.label ? 'is-selected' : ''}`}><input type="radio" name={`answer-${q.id}`} checked={selections[q.id] === option.label} onChange={() => onSelect(q.id, option.label)} /><span className="cbt-option-label" aria-hidden="true">{option.label}</span><span lang="ja">{option.ja}</span></label>) : q.choices.map(choice => <label key={choice} className={`cbt-option ${selections[q.id] === choice ? 'is-selected' : ''}`}><input type="radio" name={`answer-${q.id}`} checked={selections[q.id] === choice} onChange={() => onSelect(q.id, choice)} /><span className="cbt-option-label">{choice}</span><span>{q.isTrueFalse ? (choice === '○' ? 'Đúng' : 'Sai') : `Chọn ${choice}`}</span></label>)}</fieldset>
           <div className="cbt-selection-status"><span>{selections[q.id] ? `Đã chọn: ${selections[q.id]}` : 'Chưa chọn đáp án'}</span>{selections[q.id] && <button onClick={() => onSelect(q.id, null)}>Xóa lựa chọn</button>}</div>
         </article>
         <footer className="cbt-navigation"><button disabled={active === 0} onClick={() => go(active - 1)}>← Câu trước</button><span>{active + 1} / {questions.length}</span>{active < questions.length - 1 ? <button className="cbt-next" onClick={() => go(active + 1)}>Câu tiếp →</button> : <button className="cbt-next" onClick={() => { setShowGrid(true); setFilter('blank'); }}>Kiểm tra bài →</button>}</footer>
